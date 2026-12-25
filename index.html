@@ -127,37 +127,52 @@ button { cursor: pointer; }
 .tab-page { display: none; }
 .tab-page.active { display: block; }
 
-/* Single-screen navigation on every display size.
-   Keep the original one-page-at-a-time layout on Fold/tablet/desktop too. */
-body { overflow-x: hidden; }
-.app-shell {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: 680px;
-  min-height: 100dvh;
-  margin: 0 auto;
-  overflow-x: hidden;
+/* Mobile Single Column */
+@media (max-width: 699px) {
+  body.mobile-show-right .pane-left { display: none; }
+  body:not(.mobile-show-right) .pane-right { display: none; }
 }
-.pane-left, .pane-right { width: 100%; min-width: 0; }
-body.mobile-show-right .pane-left { display: none !important; }
-body:not(.mobile-show-right) .pane-right { display: none !important; }
-.pane-left .pane-scroll, .pane-right .pane-scroll { padding: 18px 18px 128px; }
-.nav-bar {
-  left: 50%;
-  right: auto;
-  width: 100%;
-  max-width: 680px;
-  transform: translateX(-50%);
-  border-left: 0;
-}
-.sticky-workout-bar {
-  left: 50%;
-  right: auto;
-  width: 100%;
-  max-width: 680px;
-  transform: translateX(-50%);
-  border-right: 0;
+
+/* Galaxy Z Fold 7 Unfolded Dual-Pane (>= 700px) - FIXED with 100dvh */
+@media (min-width: 700px) {
+  body { overflow: hidden; }
+  .app-shell {
+    flex-direction: row;
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden;
+  }
+  .pane-left {
+    width: 50%;
+    height: 100dvh;
+    overflow-y: auto;
+    display: block !important;
+    background: var(--bg);
+  }
+  .pane-right {
+    width: 50%;
+    height: 100dvh;
+    overflow-y: auto;
+    display: block !important;
+    border-left: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .pane-left .pane-scroll { padding: 20px 24px 128px; }
+  .pane-right .pane-scroll { padding: 20px 24px 110px; }
+  .nav-bar {
+    left: 50% !important;
+    width: 50% !important;
+    right: 0 !important;
+    border-left: 1px solid var(--line);
+  }
+  .sticky-workout-bar {
+    width: 50% !important;
+    right: auto !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    border-right: 1px solid var(--line);
+  }
+  .nav-home-btn { display: none !important; }
 }
 
 /* Sticky Live Workout Action Bar */
@@ -687,7 +702,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
 </head>
 <body>
 <div class="app-shell">
-  <!-- HOME PANE: 오늘의 운동 -->
+  <!-- LEFT PANE: Always "오늘의 운동" on Z Fold 7 Unfolded (>=700px) -->
   <section class="pane-left" id="paneLeft">
     <header class="app-header">
       <div class="brand-wrap">
@@ -780,7 +795,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
     </div>
   </section>
 
-  <!-- CONTENT PANE: 기록 / 루틴 / 랭크 / 더보기 -->
+  <!-- RIGHT PANE: 기록 / 루틴 / 랭크 / 더보기 -->
   <section class="pane-right" id="paneRight">
     <div class="pane-scroll">
       <!-- 기록 탭 -->
