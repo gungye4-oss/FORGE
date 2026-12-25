@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B0F14">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>FORGE v8.4 — Liftoff Gamified Edition</title>
+<style>
+:root {
+  --bg: #0B0F14; --surface: #131A23; --surface2: #1B2430; --line: #263242;
+  --text: #F1F5F9; --muted: #94A3B8; --accent: #2DD4BF;
+  --accent-glow: rgba(45, 212, 191, 0.2); --accent-soft: rgba(45, 212, 191, 0.12);
+  --superset: #818CF8; --superset-soft: rgba(129, 140, 248, 0.14);
+  --drop: #F59E0B; --drop-soft: rgba(245, 158, 11, 0.15);
+  --gold: #FBBF24; --blue: #38BDF8; --green: #34D399;
+  --red: #F87171; --red-soft: rgba(248, 113, 113, 0.12);
+  --shadow: 0 18px 44px rgba(0, 0, 0, 0.6); --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: Inter, Pretendard, "Apple SD Gothic Neo", system-ui, -apple-system, sans-serif; height: 100%; overflow-x: hidden; word-break: keep-all; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.app-shell { display: flex; flex-direction: column; min-height: 100dvh; max-width: 100%; margin: 0 auto; }
+.pane-left, .pane-right { width: 100%; min-width: 0; position: relative; }
+.app-header { height: 64px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 15; background: rgba(11, 15, 20, 0.92); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); }
+.brand-wrap { display: flex; align-items: center; gap: 9px; }
+.brand-logo { width: 32px; height: 32px; border-radius: 9px; background: var(--surface2); border: 1px solid var(--line); color: var(--accent); display: grid; place-items: center; font-weight: 950; font-size: 15px; font-style: italic; box-shadow: 0 0 14px var(--accent-glow); }
+.brand { font-size: 18px; font-weight: 950; letter-spacing: -0.5px; font-style: italic; line-height: 1; }
+.brand span { color: var(--accent); }
+.tagline { font-size: 8px; letter-spacing: 1.4px; color: var(--muted); margin-top: 2px; font-weight: 700; }
+.header-player { display: flex; align-items: center; gap: 6px; }
+.lv-pill { background: var(--surface2); border: 1px solid var(--line); border-radius: 11px; padding: 4px 9px; display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 850; cursor: pointer; }
+.lv-pill b { color: var(--accent); }
+.lv-mini-bar { width: 34px; height: 4px; background: #0F172A; border-radius: 10px; overflow: hidden; }
+.lv-mini-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--blue)); border-radius: 10px; }
+.streak-pill { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); color: #FCD34D; border-radius: 11px; padding: 4px 8px; font-size: 10.5px; font-weight: 850; white-space: nowrap; }
+.pane-scroll { padding: 16px 16px 128px; }
+.tab-page { display: none; }
+.tab-page.active { display: block; }
+@media (max-width: 699px) {
+  body.mobile-show-right .pane-left { display: none; }
+  body:not(.mobile-show-right) .pane-right { display: none; }
+}
+@media (min-width: 700px) {
+  body { overflow: hidden; }
+  .app-shell { flex-direction: row; height: 100dvh; width: 100vw; overflow: hidden; }
+  .pane-left, .pane-right { width: 50%; height: 100dvh; overflow-y: auto; display: block !important; background: var(--bg); }
+  .pane-right { border-left: 1px solid var(--line); }
+  .pane-left .pane-scroll, .pane-right .pane-scroll { padding: 18px 20px 128px; }
+  .nav-bar { left: 50% !important; width: 50% !important; right: 0 !important; border-left: 1px solid var(--line); }
+  .sticky-workout-bar { width: 50% !important; right: auto !important; left: 0 !important; bottom: 0 !important; border-right: 1px solid var(--line); }
+  .nav-home-btn { display: none !important; }
+}
+.sticky-workout-bar { position: fixed; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); z-index: 18; background: rgba(15, 22, 31, 0.96); backdrop-filter: blur(16px); border-top: 1px solid var(--accent); padding: 10px 16px; display: none; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 -10px 28px rgba(0,0,0,0.55); }
+.sticky-workout-bar.show { display: flex; }
+.sticky-stats { display: flex; gap: 14px; font-size: 11px; color: var(--muted); }
+.sticky-stats b { display: block; font-size: 14px; color: var(--text); font-weight: 900; font-variant-numeric: tabular-nums; }
+.nav-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: space-around; background: rgba(11, 15, 20, 0.96); border-top: 1px solid var(--line); padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); backdrop-filter: blur(16px); }
+.nav-bar button { flex: 1; background: none; border: 0; color: var(--muted); font-size: 10.5px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border-radius: 10px; }
+.nav-bar button .ico { font-size: 17px; line-height: 1.1; }
+.nav-bar button.active { color: var(--accent); font-weight: 800; }
+.eyebrow { font-size: 10px; color: var(--accent); font-weight: 900; letter-spacing: 1.6px; margin: 0 0 5px; text-transform: uppercase; }
+h1 { font-size: 22px; letter-spacing: -0.5px; margin: 0; font-weight: 850; }
+h2 { font-size: 16px; margin: 0; font-weight: 800; letter-spacing: -0.3px; }
+h3 { font-size: 13.5px; margin: 0; font-weight: 750; }
+.muted { color: var(--muted); }
+.tiny { font-size: 10.5px; color: var(--muted); }
+.small { font-size: 12.5px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.flex { display: flex; align-items: center; gap: 6px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
+.card.hero { background: linear-gradient(145deg, #162332 0%, #101720 100%); border-color: #2E4158; }
+.divider { height: 1px; background: var(--line); margin: 14px 0; }
+.btn { border: 1px solid var(--accent); border-radius: 11px; background: var(--accent-soft); color: var(--accent); padding: 9px 14px; font-weight: 800; font-size: 12.5px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; flex-shrink: 0; }
+.btn:active { transform: scale(0.97); }
+.btn.primary-solid { background: var(--accent); color: #06211E; border-color: var(--accent); }
+.btn.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--line); }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.btn.danger { background: var(--red-soft); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.35); }
+.btn.sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
+.btn.full { width: 100%; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.icon-btn { width: 28px; height: 28px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--muted); display: inline-grid; place-items: center; font-size: 14px; flex-shrink: 0; }
+.icon-btn:hover { background: var(--surface2); color: var(--text); }
+.icon-btn.danger-ico:hover { background: var(--red-soft); color: var(--red); }
+input, select, textarea { width: 100%; background: var(--surface2); border: 1px solid var(--line); border-radius: 10px; color: var(--text); padding: 10px 11px; outline: none; font-size: 13.5px; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+label { display: block; color: var(--muted); font-size: 11.5px; font-weight: 700; margin: 10px 0 5px; }
+.today-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+.today-stats { display: flex; gap: 14px; text-align: right; flex-shrink: 0; }
+.today-stat span { display: block; font-size: 9.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.today-stat strong { font-size: 16px; font-weight: 900; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.add-ex-banner { width: 100%; padding: 11px; border-radius: 12px; border: 1.5px dashed #334155; background: rgba(27, 36, 48, 0.45); color: var(--text); font-weight: 750; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 14px; }
+.recovery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 8px 0 14px; }
+.rec-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 9px; display: flex; align-items: center; justify-content: space-between; }
+.rec-card b { font-size: 11.5px; }
+.rec-dot { font-size: 9.5px; font-weight: 850; padding: 2px 6px; border-radius: 20px; white-space: nowrap; }
+.rec-ready { background: rgba(52, 211, 153, 0.14); color: #34D399; border: 1px solid rgba(52, 211, 153, 0.35); }
+.week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 8px 0 14px; }
+.week-day { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 2px; border-radius: 10px; font-size: 10.5px; color: var(--muted); }
+.week-dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; color: var(--muted); background: var(--surface2); }
+.week-day.done-day .week-dot { background: var(--accent-soft); color: var(--accent); font-weight: 900; border: 1px solid rgba(45, 212, 191, 0.4); }
+.week-day.today-day .week-dot { border: 2px solid var(--text); color: var(--text); font-weight: 800; }
+.toast { position: fixed; z-index: 10000; bottom: 86px; left: 50%; transform: translateX(-50%); background: #1E293B; color: #F8FAFC; border: 1px solid var(--accent); padding: 10px 16px; border-radius: 12px; font-size: 12px; font-weight: 800; display: none; box-shadow: var(--shadow); white-space: nowrap; max-width: 92vw; text-overflow: ellipsis; overflow: hidden; }
+.carousel-wrap { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 10px; }
+.carousel-wrap::-webkit-scrollbar { display: none; }
+.carousel-slide { flex: 0 0 100%; scroll-snap-align: center; }
+.carousel-dots { display: flex; gap: 5px; align-items: center; }
+.carousel-dot { width: 7px; height: 7px; border-radius: 50%; background: #334155; cursor: pointer; transition: all 0.2s; border: 0; padding: 0; }
+.carousel-dot.active { width: 18px; border-radius: 6px; background: var(--accent); }
+.sel-ex-card { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; padding: 12px; margin-bottom: 10px; }
+.sel-ex-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.sel-ex-title { font-size: 13.5px; font-weight: 800; line-height: 1.3; word-break: keep-all; }
+.sel-ex-actions { display: flex; align-items: center; gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.06); }
+.superset-btn { border: 1px solid var(--line); background: var(--surface2); color: var(--muted); border-radius: 7px; padding: 4px 8px; font-size: 10.5px; font-weight: 750; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; flex-shrink: 0; }
+.superset-btn.active { border-color: var(--superset); background: var(--superset-soft); color: var(--superset); }
+.empty { text-align: center; color: var(--muted); padding: 24px 8px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <section class="pane-left">
+    <header class="app-header">
+      <div class="brand-wrap">
+        <div class="brand-logo">F</div>
+        <div><div class="brand">FOR<span>GE</span></div><div class="tagline">LIFTOFF EDITION v8.4</div></div>
+      </div>
+      <div class="header-player">
+        <div class="lv-pill" onclick="switchTab('analysis')"><b id="hdrLevel">Lv. 1</b><div class="lv-mini-bar"><i id="hdrXpBar" style="width:10%"></i></div></div>
+        <div class="streak-pill" id="hdrStreak">🔥 0일</div>
+      </div>
+    </header>
+    <div class="pane-scroll">
+      <div class="today-top">
+        <div><h1>오늘의 운동</h1><div class="small muted" id="homeDateLine" style="margin-top:4px;"></div></div>
+        <div class="today-stats">
+          <div class="today-stat"><span>운동시간</span><strong id="liveTimer">00:00</strong></div>
+          <div class="today-stat"><span>완료</span><strong id="liveSetsCount">0/0</strong></div>
+        </div>
+      </div>
+      <button class="add-ex-banner" onclick="toast('GitHub Pages 배포 후 전체 기능을 사용하실 수 있습니다!')">＋ 운동 추가</button>
+      <div class="row"><h3>근육 회복 상태</h3><span class="tiny">최근 기록 기준</span></div>
+      <div class="recovery-grid">
+        <div class="rec-card"><b>가슴</b><span class="rec-dot rec-ready">회복 완료</span></div>
+        <div class="rec-card"><b>등</b><span class="rec-dot rec-ready">회복 완료</span></div>
+        <div class="rec-card"><b>어깨</b><span class="rec-dot rec-ready">회복 완료</span></div>
+        <div class="rec-card"><b>팔</b><span class="rec-dot rec-ready">회복 완료</span></div>
+        <div class="rec-card"><b>하체</b><span class="rec-dot rec-ready">회복 완료</span></div>
+        <div class="rec-card"><b>코어</b><span class="rec-dot rec-ready">회복 완료</span></div>
+      </div>
+      <div class="row" style="margin:8px 0 8px;"><h2>오늘의 루틴</h2><div class="carousel-dots" id="todayDots"></div></div>
+      <div class="carousel-wrap" id="todayCarousel">
+        <div class="card carousel-slide"><div class="row"><div><b style="font-size:15px;">상체 기본 루틴</b><div class="tiny">4종목 · 12세트</div></div><button class="btn sm">시작 ›</button></div></div>
+        <div class="card carousel-slide"><div class="row"><div><b style="font-size:15px;">하체 기본 루틴</b><div class="tiny">4종목 · 13세트</div></div><button class="btn sm">시작 ›</button></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="pane-right">
+    <div class="pane-scroll">
+      <div id="tab-routines" class="tab-page active">
+        <h1>☷ 루틴</h1>
+        <div class="card" style="margin-top:12px;">
+          <div class="tiny">FORGE v8.4 PWA 패키지</div>
+          <h2 style="margin-top:4px;">GitHub Pages 배포 준비 완료</h2>
+          <p class="small muted">manifest.json, sw.js, icons/가 모두 연결되어 있어 GitHub에 올리면 바로 홈 화면에 설치할 수 있습니다.</p>
+        </div>
+      </div>
+      <div id="tab-analysis" class="tab-page">
+        <div class="eyebrow">PERSONAL ABSOLUTE EVALUATION</div>
+        <h1>랭크 & 퀘스트</h1>
+        <div class="card hero" style="margin-top:12px;"><div class="tiny">OVERALL TIER</div><div style="font-size:26px;font-weight:950;color:#94A3B8;margin-top:4px;">IRON III</div></div>
+      </div>
+    </div>
+  </section>
+</div>
+<nav class="nav-bar">
+  <button class="nav-home-btn active" onclick="switchTab('home')"><span class="ico">⌂</span>운동</button>
+  <button onclick="switchTab('routines')"><span class="ico">☷</span>루틴</button>
+  <button onclick="switchTab('analysis')"><span class="ico">◈</span>랭크</button>
+</nav>
+<div id="toast" class="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const JS_DAY_TO_KOR = ['일','월','화','수','목','금','토'];
+const today = new Date();
+$('homeDateLine').textContent = `${today.getMonth()+1}월 ${today.getDate()}일 · ${JS_DAY_TO_KOR[today.getDay()]}요일`;
+function toast(msg){ const el=$('toast'); el.textContent=msg; el.style.display='block'; clearTimeout(window._t); window._t=setTimeout(()=>el.style.display='none',2200); }
+function switchTab(tab){
+  if (tab === 'home') document.body.classList.remove('mobile-show-right');
+  else {
+    document.body.classList.add('mobile-show-right');
+    document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
+    const t = $('tab-'+tab); if (t) t.classList.add('active');
+  }
+}
+const carousel = $('todayCarousel'), dots = $('todayDots');
+dots.innerHTML = '<button class="carousel-dot active"></button><button class="carousel-dot"></button>';
+carousel.addEventListener('scroll', () => {
+  const idx = Math.round(carousel.scrollLeft / carousel.clientWidth);
+  Array.from(dots.children).forEach((d,i)=>d.classList.toggle('active', i===idx));
+});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>
