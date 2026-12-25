@@ -4,13 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B0F14">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/forge-192.png">
-<link rel="apple-touch-icon" href="icons/forge-192.png">
-<title>FORGE v8 — Liftoff Gamified Edition</title>
+<title>FORGE v8 — Liftoff Gamified Edition (Rank Render Fix)</title>
 <style>
 :root {
   --bg: #0B0F14;
@@ -47,9 +41,7 @@ html, body {
   overflow-x: hidden;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; touch-action: manipulation; }
-button, [role="button"] { -webkit-user-select: none; user-select: none; }
-input, select, textarea { touch-action: manipulation; }
+button { cursor: pointer; }
 
 /* App Shell */
 .app-shell {
@@ -424,6 +416,15 @@ label { display: block; color: var(--muted); font-size: 12px; font-weight: 700; 
 .routine-preview-item b { font-size: 13px; display: block; }
 .routine-preview-item span { font-size: 11px; color: var(--muted); }
 
+/* Today's multi-routine swipe carousel */
+.today-routine-track { touch-action: pan-y; user-select:none; }
+.today-routine-nav { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:12px; }
+.today-routine-nav button { min-width:38px; min-height:36px; border:1px solid var(--line); border-radius:10px; background:var(--surface2); color:var(--text); }
+.today-routine-dots { display:flex; align-items:center; gap:7px; }
+.today-routine-dot { width:7px; height:7px; border:0; border-radius:50%; padding:0; background:var(--muted); opacity:.45; }
+.today-routine-dot.active { width:20px; border-radius:10px; background:var(--accent); opacity:1; }
+.today-routine-count { font-size:11px; color:var(--muted); font-weight:750; }
+
 /* Superset & Drop Badges */
 .superset-badge {
   display: inline-flex; align-items: center; gap: 4px;
@@ -540,7 +541,11 @@ label { display: block; color: var(--muted); font-size: 12px; font-weight: 700; 
 .filter-chip { padding: 6px 11px; border-radius: 20px; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .filter-chip.active { color: var(--accent); background: var(--accent-soft); }
 .picker-box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; max-height: 280px; overflow-y: auto; margin: 10px 0 18px; }
-.picker-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); gap: 10px; }
+.picker-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--line); gap: 7px; min-width: 0; }
+.picker-item > div, .picker-item .flex { min-width: 0; flex: 1 1 auto; }
+.picker-item b { display: block; font-size: 12px; line-height: 1.3; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.picker-item .tiny { font-size: 10px; line-height: 1.25; margin-top: 2px; }
+.picker-item .btn { flex: 0 0 auto; padding: 6px 8px; font-size: 11px; white-space: nowrap; }
 .picker-item:last-child { border-bottom: 0; }
 .picker-item b.picked { color: var(--accent); }
 .star-btn { background: none; border: 0; font-size: 18px; color: #475569; padding: 2px 4px; }
@@ -841,6 +846,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
         <input id="editorSearch" placeholder="운동 이름 검색 (예: 브이스쿼트, 티바 로우, 이너타이)" oninput="renderEditorPicker()">
         <div class="filter-row" id="muscleFilters"></div>
         <div class="filter-row" id="equipFilters"></div>
+        <div class="row" style="margin:10px 0"><span class="tiny muted">운동이 없나요? 직접 등록할 수 있습니다.</span><button class="btn sm secondary" onclick="openCustomExercise()">＋ 나만의 운동 등록</button></div>
         <div class="picker-box" id="editorPickerList"></div>
 
         <div class="divider"></div>
@@ -885,21 +891,6 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
           <div id="muscleRanks" class="muscle-tier-grid"></div>
         </div>
 
-        <div class="card" id="rankGuideCard">
-          <div class="row" style="margin-bottom:8px;"><h2>🏆 랭크 등급표 & 승급 기준</h2><span class="tiny">총 9단계</span></div>
-          <p class="small muted" style="line-height:1.65;margin:0 0 12px;">각 부위의 추정 1RM을 키·체중 보정 지수와 성별 기준 중량에 대조해 0~900점으로 환산합니다. 점수는 앱 내부의 게임화 기준이며 공식 스포츠 표준이나 의학적 판정은 아닙니다.</p>
-          <div id="rankTierTable"></div>
-          <p class="tiny muted" style="margin:8px 0 0;">각 등급은 III → II → I 순서로 세분화되며, 점수가 높아질수록 다음 등급에 가까워집니다.</p>
-          <div class="divider"></div>
-          <b style="font-size:13px;">평가 방식</b>
-          <ol class="small muted" style="line-height:1.75;padding-left:20px;margin-bottom:0;">
-            <li>프로필의 키·체중·성별을 기준으로 체격 보정값을 계산합니다. 키를 입력하지 않으면 170cm를 임시 기준으로 사용합니다.</li>
-            <li>각 부위에서 기록된 운동 세트로 추정 1RM을 계산합니다.</li>
-            <li>가슴(벤치프레스), 등(랫풀다운), 어깨(OHP), 팔(바벨 컬), 하체(스쿼트), 코어(케이블 크런치)의 부위별 기준에 대조합니다.</li>
-            <li>종합 랭크는 기록이 있는 부위 점수의 평균입니다. 기록이 없으면 UNRANKED입니다.</li>
-          </ol>
-        </div>
-
         <!-- Weekly Quests -->
         <div class="card">
           <div class="row" style="margin-bottom:10px;"><h2>🎯 주간 퀘스트</h2><span class="tiny">보상 XP 획득</span></div>
@@ -925,7 +916,6 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
         <div class="card">
           <h2>기본 정보</h2>
           <div class="formgrid">
-            <div><label>키 (cm)</label><input id="profileHeight" type="number" min="100" max="230" step="0.1" placeholder="예: 175"></div>
             <div><label>체중 (kg)</label><input id="profileWeight" type="number" min="1" step="0.1" placeholder="선택 입력"></div>
             <div><label>성별 기준</label><select id="profileSex"><option value="male">남성 기준</option><option value="female">여성 기준</option></select></div>
             <div><label>운동 경력</label><select id="profileExperience"><option value="beginner">1년 미만</option><option value="intermediate">1~3년</option><option value="advanced">3년 이상</option></select></div>
@@ -966,9 +956,15 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
 <dialog id="livePickerModal">
   <div class="row" style="margin-bottom:10px;"><h2>운동 종목 추가</h2><button class="btn ghost sm" onclick="closeModal('livePickerModal')">닫기</button></div>
   <input id="livePickerSearch" placeholder="운동명 또는 부위 검색" oninput="renderLivePickerList()">
-  <div id="livePickerList" style="max-height:50dvh;overflow-y:auto;margin-top:10px;"></div>
+  <div class="row" style="margin-top:10px"><span class="tiny muted">목록에 없는 운동 등록</span><button class="btn sm secondary" onclick="openCustomExercise(true)">＋ 직접 등록</button></div><div id="livePickerList" style="max-height:50dvh;overflow-y:auto;margin-top:10px;"></div>
 </dialog>
 
+<dialog id="customExerciseModal">
+  <div class="row" style="margin-bottom:10px"><h2>나만의 운동 등록</h2><button class="btn ghost sm" onclick="closeModal('customExerciseModal')">닫기</button></div>
+  <label>운동 이름</label><input id="customExName" placeholder="예: 케이블 원암 리어델트 플라이" maxlength="60">
+  <div class="grid2" style="margin-top:10px"><div><label>운동 부위</label><select id="customExMuscle"><option>가슴</option><option>등</option><option>어깨</option><option>팔</option><option>하체</option><option>코어</option><option>유산소</option><option>전신</option><option>기타</option></select></div><div><label>장비</label><select id="customExType"><option>맨몸</option><option>머신</option><option>덤벨</option><option>바벨</option><option>스미스</option><option>케이블</option><option>밴드</option><option>케틀벨</option><option>유산소</option><option>기타</option></select></div></div>
+  <button class="btn primary-solid full" style="margin-top:12px" onclick="saveCustomExercise()">운동 등록하기</button>
+</dialog>
 <dialog id="supersetModal">
   <div class="row" style="margin-bottom:10px;"><h2>슈퍼세트 그룹 설정</h2><button class="btn ghost sm" onclick="closeModal('supersetModal')">닫기</button></div>
   <p class="small muted">같은 그룹(S1, S2, S3)으로 묶은 종목은 보라색 라인으로 연결되며, 세트 체크 시 다음 종목으로 자동 안내됩니다.</p>
@@ -985,8 +981,8 @@ const $ = id => document.getElementById(id);
 const DAYS_KOR = ['월','화','수','목','금','토','일'];
 const JS_DAY_TO_KOR = ['일','월','화','수','목','금','토'];
 const REST_OPTIONS = [30,45,60,75,90,120,150,180];
-const MUSCLE_FILTERS = ['전체','가슴','등','어깨','팔','하체','코어'];
-const EQUIP_FILTERS = ['전체','머신','덤벨','바벨','케이블','스미스','맨몸'];
+const MUSCLE_FILTERS = ['전체','가슴','등','어깨','팔','하체','코어','유산소','전신','기타'];
+const EQUIP_FILTERS = ['전체','머신','덤벨','바벨','케이블','스미스','맨몸','밴드','케틀벨','유산소','기타'];
 const SESSION_KEY = 'forge_active_v6';
 
 const EX = [
@@ -1013,7 +1009,57 @@ const EX = [
   ['데드리프트','하체','바벨'],['시티드 카프 레이즈','하체','머신'],['스미스머신 카프레이즈','하체','스미스'],
   ['런지','하체','덤벨'],['불가리안 스플릿 스쿼트','하체','덤벨'],
   ['플랭크','코어','맨몸'],['행잉 레그레이즈','코어','맨몸'],['케이블 크런치','코어','케이블']
+  ,['스미스머신 플랫 벤치프레스','가슴','스미스'],['스미스머신 디클라인 벤치프레스','가슴','스미스'],['스미스머신 클로즈그립 벤치프레스','가슴','스미스'],['스미스머신 인클라인 프레스','가슴','스미스'],['스미스머신 리버스그립 벤치프레스','가슴','스미스'],
+  ['스미스머신 리어델트 로우','어깨','스미스'],['스미스머신 업라이트 로우','어깨','스미스'],['스미스머신 비하인드넥 프레스','어깨','스미스'],['스미스머신 프론트 레이즈','어깨','스미스'],
+  ['스미스머신 백 스쿼트','하체','스미스'],['스미스머신 프론트 스쿼트','하체','스미스'],['스미스머신 불가리안 스플릿 스쿼트','하체','스미스'],['스미스머신 리버스 런지','하체','스미스'],['스미스머신 스플릿 스쿼트','하체','스미스'],['스미스머신 굿모닝','하체','스미스'],['스미스머신 루마니안 데드리프트','하체','스미스'],['스미스머신 힙 쓰러스트','하체','스미스'],['스미스머신 글루트 브리지','하체','스미스'],['스미스머신 스탠딩 카프레이즈','하체','스미스'],['스미스머신 시티드 카프레이즈','하체','스미스'],
+  ['스미스머신 인버티드 로우','등','스미스'],['스미스머신 벤트오버 로우','등','스미스'],['스미스머신 슈러그','등','스미스'],
+  ['머신 체스트 플라이','가슴','머신'],['딥스','가슴','맨몸'],['덤벨 풀오버','가슴','덤벨'],['랜드마인 프레스','어깨','바벨'],['리어델트 케이블 플라이','어깨','케이블'],['덤벨 리어델트 플라이','어깨','덤벨'],['케이블 페이스풀','어깨','케이블'],
+  ['와이드그립 랫풀다운','등','머신'],['클로즈그립 랫풀다운','등','머신'],['언더그립 랫풀다운','등','머신'],['머신 풀오버','등','머신'],['덤벨 슈러그','등','덤벨'],['바벨 슈러그','등','바벨'],['백 익스텐션','등','맨몸'],
+  ['케이블 해머 컬','팔','케이블'],['리버스 컬','팔','바벨'],['EZ바 컬','팔','바벨'],['덤벨 컨센트레이션 컬','팔','덤벨'],['덤벨 프렌치 프레스','팔','덤벨'],['케이블 오버헤드 익스텐션','팔','케이블'],['덤벨 킥백','팔','덤벨'],
+  ['레그 프레스 카프레이즈','하체','머신'],['스탠딩 카프레이즈 머신','하체','머신'],['글루트 킥백 머신','하체','머신'],['케이블 풀스루','하체','케이블'],['고블릿 스쿼트','하체','덤벨'],['프론트 스쿼트','하체','바벨'],['스모 스쿼트','하체','덤벨'],['스텝업','하체','덤벨'],['노르딕 컬','하체','맨몸'],['힙 어브덕션 케이블','하체','케이블'],
+  ['데드버그','코어','맨몸'],['사이드 플랭크','코어','맨몸'],['리버스 크런치','코어','맨몸'],['앱 휠 롤아웃','코어','맨몸'],['팔로프 프레스','코어','케이블'],
+  ['스미스머신 스쿼트','하체','스미스']
 ].map((a,i)=>({id:i,name:a[0],muscle:a[1],type:a[2]}));
+
+// Expanded exercise catalog: bodyweight, Smith, free-weight, machine, cable, core and cardio.
+const EXTRA_EXERCISES = [
+['맨몸 스쿼트','하체','맨몸'],['맨몸 런지','하체','맨몸'],['리버스 런지','하체','맨몸'],['워킹 런지','하체','맨몸'],['사이드 런지','하체','맨몸'],['점프 스쿼트','하체','맨몸'],['싱글레그 스쿼트','하체','맨몸'],['피스톨 스쿼트','하체','맨몸'],['월싯','하체','맨몸'],['글루트 브리지','하체','맨몸'],['싱글레그 글루트 브리지','하체','맨몸'],['힙 힌지','하체','맨몸'],['카프 레이즈','하체','맨몸'],['싱글레그 카프 레이즈','하체','맨몸'],['스텝업 맨몸','하체','맨몸'],['리버스 노르딕 컬','하체','맨몸'],['코사크 스쿼트','하체','맨몸'],['버피','전신','맨몸'],
+['풀업','등','맨몸'],['친업','등','맨몸'],['뉴트럴그립 풀업','등','맨몸'],['와이드그립 풀업','등','맨몸'],['아처 풀업','등','맨몸'],['네거티브 풀업','등','맨몸'],['밴드 어시스트 풀업','등','밴드'],['인버티드 로우','등','맨몸'],['친업 아이소 홀드','등','맨몸'],['슈퍼맨','등','맨몸'],['버드독','코어','맨몸'],
+['푸쉬업','가슴','맨몸'],['와이드 푸쉬업','가슴','맨몸'],['다이아몬드 푸쉬업','가슴','맨몸'],['인클라인 푸쉬업','가슴','맨몸'],['디클라인 푸쉬업','가슴','맨몸'],['아처 푸쉬업','가슴','맨몸'],['파이크 푸쉬업','어깨','맨몸'],['힌두 푸쉬업','가슴','맨몸'],['딥스','가슴','맨몸'],['벤치 딥스','팔','맨몸'],
+['스미스머신 벤치프레스','가슴','스미스'],['스미스머신 인클라인 벤치프레스','가슴','스미스'],['스미스머신 디클라인 벤치프레스','가슴','스미스'],['스미스머신 클로즈그립 벤치프레스','가슴','스미스'],['스미스머신 리버스그립 벤치프레스','가슴','스미스'],['스미스머신 와이드그립 벤치프레스','가슴','스미스'],['스미스머신 스쿼트','하체','스미스'],['스미스머신 프론트 스쿼트','하체','스미스'],['스미스머신 런지','하체','스미스'],['스미스머신 워킹 런지','하체','스미스'],['스미스머신 리버스 런지','하체','스미스'],['스미스머신 불가리안 스플릿 스쿼트','하체','스미스'],['스미스머신 카프 레이즈','하체','스미스'],['스미스머신 루마니안 데드리프트','하체','스미스'],['스미스머신 데드리프트','하체','스미스'],['스미스머신 굿모닝','하체','스미스'],['스미스머신 힙 쓰러스트','하체','스미스'],['스미스머신 글루트 브리지','하체','스미스'],['스미스머신 바벨 로우','등','스미스'],['스미스머신 벤트오버 로우','등','스미스'],['스미스머신 언더그립 로우','등','스미스'],['스미스머신 인버티드 로우','등','스미스'],['스미스머신 슈러그','등','스미스'],['스미스머신 숄더 프레스','어깨','스미스'],['스미스머신 비하인드넥 프레스','어깨','스미스'],['스미스머신 업라이트 로우','어깨','스미스'],['스미스머신 리어델트 로우','어깨','스미스'],['스미스머신 카프레이즈','하체','스미스'],
+['바벨 프론트 스쿼트','하체','바벨'],['바벨 핵 스쿼트','하체','바벨'],['바벨 스모 데드리프트','하체','바벨'],['바벨 굿모닝','하체','바벨'],['바벨 리버스 런지','하체','바벨'],['바벨 힙 쓰러스트','하체','바벨'],['바벨 글루트 브리지','하체','바벨'],['바벨 펜들레이 로우','등','바벨'],['바벨 언더그립 로우','등','바벨'],['바벨 와이드그립 로우','등','바벨'],['바벨 씰 로우','등','바벨'],['바벨 슈러그','등','바벨'],['바벨 푸쉬프레스','어깨','바벨'],['바벨 하이풀','어깨','바벨'],['바벨 업라이트 로우','어깨','바벨'],['바벨 리버스 컬','팔','바벨'],['바벨 리스트 컬','팔','바벨'],['바벨 리버스 리스트 컬','팔','바벨'],
+['덤벨 플라이','가슴','덤벨'],['덤벨 스퀴즈 프레스','가슴','덤벨'],['덤벨 아놀드 프레스','어깨','덤벨'],['덤벨 프론트 레이즈','어깨','덤벨'],['덤벨 벤트오버 리어델트 레이즈','어깨','덤벨'],['덤벨 Y 레이즈','어깨','덤벨'],['덤벨 레니게이드 로우','등','덤벨'],['덤벨 풀오버','등','덤벨'],['덤벨 원암 슈러그','등','덤벨'],['덤벨 리버스 런지','하체','덤벨'],['덤벨 워킹 런지','하체','덤벨'],['덤벨 스텝업','하체','덤벨'],['덤벨 싱글레그 RDL','하체','덤벨'],['덤벨 스모 스쿼트','하체','덤벨'],['덤벨 카프 레이즈','하체','덤벨'],['덤벨 조트맨 컬','팔','덤벨'],['덤벨 스파이더 컬','팔','덤벨'],['덤벨 크로스바디 해머 컬','팔','덤벨'],['덤벨 오버헤드 트라이셉스 익스텐션','팔','덤벨'],['덤벨 라잉 트라이셉스 익스텐션','팔','덤벨'],
+['케이블 원암 체스트 플라이','가슴','케이블'],['케이블 하이 투 로우 플라이','가슴','케이블'],['케이블 로우 투 하이 플라이','가슴','케이블'],['케이블 풀오버','등','케이블'],['케이블 원암 로우','등','케이블'],['케이블 하이 로우','등','케이블'],['케이블 로우 로우','등','케이블'],['케이블 리어델트 플라이','어깨','케이블'],['케이블 원암 레터럴 레이즈','어깨','케이블'],['케이블 외회전','어깨','케이블'],['케이블 내부회전','어깨','케이블'],['케이블 크로스바디 컬','팔','케이블'],['케이블 리버스 컬','팔','케이블'],['케이블 리스트 컬','팔','케이블'],['케이블 원암 푸시다운','팔','케이블'],['케이블 라잉 트라이셉스 익스텐션','팔','케이블'],['케이블 킥백','팔','케이블'],['케이블 풀스루','하체','케이블'],['케이블 힙 어브덕션','하체','케이블'],['케이블 힙 어덕션','하체','케이블'],['케이블 글루트 킥백','하체','케이블'],['케이블 크런치','코어','케이블'],['케이블 우드찹','코어','케이블'],['케이블 리버스 우드찹','코어','케이블'],['케이블 팔로프 프레스','코어','케이블'],
+['레그프레스 와이드 스탠스','하체','머신'],['레그프레스 클로즈 스탠스','하체','머신'],['싱글레그 레그컬','하체','머신'],['프론 레그컬','하체','머신'],['스탠딩 레그컬','하체','머신'],['힙 어브덕션','하체','머신'],['힙 어덕션','하체','머신'],['글루트 드라이브 머신','하체','머신'],['어덕터 머신','하체','머신'],['어브덕터 머신','하체','머신'],['시티드 체스트 프레스','가슴','머신'],['와이드 체스트 프레스','가슴','머신'],['펙덱 리어델트','어깨','머신'],['머신 리어델트 플라이','어깨','머신'],['머신 업라이트 로우','어깨','머신'],['머신 슈러그','등','머신'],['머신 로우','등','머신'],['머신 하이 로우','등','머신'],['머신 풀업','등','머신'],['어시스트 딥스','가슴','머신'],['어시스트 친업','등','머신'],
+['크런치','코어','맨몸'],['바이시클 크런치','코어','맨몸'],['V업','코어','맨몸'],['시트업','코어','맨몸'],['행잉 니 레이즈','코어','맨몸'],['행잉 레그레이즈','코어','맨몸'],['토즈 투 바','코어','맨몸'],['마운틴 클라이머','코어','맨몸'],['러시안 트위스트','코어','맨몸'],['할로우 바디 홀드','코어','맨몸'],['리버스 플랭크','코어','맨몸'],['플랭크 숄더탭','코어','맨몸'],['데드버그','코어','맨몸'],['사이드 크런치','코어','맨몸'],['백 익스텐션','등','맨몸'],
+['트레드밀 걷기','유산소','유산소'],['트레드밀 달리기','유산소','유산소'],['인클라인 워킹','유산소','유산소'],['실내 자전거','유산소','유산소'],['스핀 바이크','유산소','유산소'],['일립티컬','유산소','유산소'],['로잉 머신','유산소','유산소'],['스텝밀','유산소','유산소'],['줄넘기','유산소','맨몸'],['버피 테스트','유산소','맨몸']
+];
+const extraNames = new Set(EX.map(e=>e.name));
+EXTRA_EXERCISES.forEach(([name,muscle,type])=>{ if(!extraNames.has(name)){ EX.push({id:EX.length,name,muscle,type,custom:false}); extraNames.add(name); } });
+// Catalog cleanup: merge spelling/spacing aliases while retaining genuinely different equipment or variations.
+const EXERCISE_ALIASES = {
+  '푸시업':'푸쉬업', '푸쉬 업':'푸쉬업', '푸시 업':'푸쉬업',
+  '스미스머신 숄더 프레스':'스미스머신 숄더프레스',
+  '스미스머신 카프 레이즈':'스미스머신 카프레이즈',
+  '스미스머신 인클라인 벤치':'스미스머신 인클라인 벤치프레스',
+  '스미스머신 인클라인 프레스':'스미스머신 인클라인 벤치프레스',
+  '스미스머신 플랫 벤치프레스':'스미스머신 벤치프레스',
+  '스미스머신 벤트오버 로우':'스미스머신 바벨 로우',
+  '스미스머신 언더그립 로우':'스미스머신 바벨 로우',
+  '머신 체스트 플라이':'펙덱 플라이',
+  '펙덱':'펙덱 플라이',
+  '스탠딩 카프 레이즈 머신':'스탠딩 카프레이즈 머신',
+  '스미스머신 스탠딩 카프레이즈':'스미스머신 카프레이즈'
+};
+const canonicalExerciseName = name => EXERCISE_ALIASES[name] || String(name).replace(/\s+/g,' ').trim();
+const seenExerciseKeys = new Set();
+for (let i=EX.length-1; i>=0; i--) {
+  const e=EX[i], canonical=canonicalExerciseName(e.name), key=canonical.replace(/[\s·_-]/g,'').toLowerCase()+'|'+e.muscle+'|'+e.type;
+  if (seenExerciseKeys.has(key)) EX.splice(i,1);
+  else { e.name=canonical; seenExerciseKeys.add(key); }
+}
+EX.forEach((e,i)=>e.id=i);
+
 
 function defaultDB(){
   return {
@@ -1021,7 +1067,8 @@ function defaultDB(){
     logs: [],
     routines: [],
     favorites: [],
-    profile: { height:'', weight:'', sex:'male', experience:'beginner', goal:4 },
+    customExercises: [],
+    profile: { weight:'', sex:'male', experience:'beginner', goal:4 },
     game: { bonusXP: 0, prCount: 0 }
   };
 }
@@ -1050,6 +1097,7 @@ function readDB(){
     return {
       ...defaultDB(), ...d,
       favorites: Array.isArray(d.favorites) ? d.favorites : [],
+      customExercises: Array.isArray(d.customExercises) ? d.customExercises : [],
       routines: (d.routines || []).map(migrateRoutine),
       game: { bonusXP: 0, prCount: 0, ...(d.game || {}) }
     };
@@ -1057,6 +1105,7 @@ function readDB(){
 }
 
 let db = readDB();
+db.customExercises.forEach((e,i)=>{ if(e && e.name && !EX.some(x=>canonicalExerciseName(x.name).replace(/[\s·_-]/g,'').toLowerCase()===canonicalExerciseName(e.name).replace(/[\s·_-]/g,'').toLowerCase())) EX.push({...e,id:'custom-'+i,custom:true}); });
 let activeSession = null;
 let liveTimerInt = null;
 let liveStartMs = 0;
@@ -1066,8 +1115,6 @@ let editorState = { id: null, name: '', days: [], exercises: [], muscle: '전체
 let supersetTarget = { mode: 'live', index: -1 };
 /* Liftoff 9-Tier Rank System (Solo Absolute Evaluation) */
 const TIERS = ['IRON','BRONZE','SILVER','GOLD','PLATINUM','DIAMOND','MASTER','GRANDMASTER','CHALLENGER'];
-const TIER_NAMES_KO = ['아이언','브론즈','실버','골드','플래티넘','다이아몬드','마스터','그랜드마스터','챌린저'];
-const TIER_DESCRIPTIONS = ['첫 기록을 만드는 단계','기초 근력을 다지는 단계','꾸준한 훈련이 쌓이는 단계','탄탄한 근력 기반','상급 근력에 도전','강한 퍼포먼스의 영역','매우 높은 근력 수준','최상위권 도전 단계','최고 등급'];
 const MUSCLE_STANDARDS_MALE = {
   '가슴': { label: '벤치프레스', maxRatio: 1.85 },
   '등':   { label: '랫풀다운',   maxRatio: 1.65 },
@@ -1089,24 +1136,21 @@ function tierFromScore(score, hasLogs=true){
   if (!hasLogs || score <= 0) {
     return { tier: 'UNRANKED', label: 'UNRANKED', cls: 'iron', progress: 0, nextScore: 100 };
   }
-  const safe = Math.min(900, Math.max(0, Math.round(score)));
-  const idx = safe === 900 ? 8 : Math.min(TIERS.length - 1, Math.floor(safe / 100));
-  const within = idx === 8 ? 100 : safe % 100;
+  const safe = Math.min(899, Math.max(1, Math.round(score)));
+  const idx = Math.min(TIERS.length - 1, Math.floor(safe / 100));
+  const within = safe % 100;
   const div = idx === TIERS.length - 1 ? '' : (within >= 67 ? ' I' : within >= 34 ? ' II' : ' III');
   return {
     tier: TIERS[idx],
     label: `${TIERS[idx]}${div}`,
     cls: TIERS[idx].toLowerCase(),
     progress: idx === TIERS.length - 1 ? 100 : within,
-    nextScore: idx === TIERS.length - 1 ? 900 : (idx + 1) * 100
+    nextScore: (idx + 1) * 100
   };
 }
 
 function getMuscleEvaluation(muscle){
   const bw = Number(db.profile.weight) > 0 ? Number(db.profile.weight) : 70;
-  const height = Number(db.profile.height) > 0 ? Number(db.profile.height) : 170;
-  // 체격 보정: 70kg·170cm 기준점에 맞춘 완만한 알로메트릭 보정(앱 내부 비교 지표)
-  const sizeFactor = Math.pow(bw / 70, 1/3) * Math.pow(170 / height, 1/3);
   const isFemale = db.profile.sex === 'female';
   const stdMap = isFemale ? MUSCLE_STANDARDS_FEMALE : MUSCLE_STANDARDS_MALE;
   const std = stdMap[muscle] || { label: muscle, maxRatio: 1.2 };
@@ -1122,16 +1166,15 @@ function getMuscleEvaluation(muscle){
     const r = estimate1RM(s);
     if (r > best.e1rm) best = { name: s.name, e1rm: r };
   });
-  const rawRatio = best.e1rm / bw;
-  const ratio = rawRatio * sizeFactor;
-  // 기준 중량(maxRatio)은 70kg·170cm 기준이며, 보정 비율로 0~900점 환산
+  const ratio = best.e1rm / bw;
+  // Scale 0..900 where maxRatio maps to ~900 (CHALLENGER)
   const score = Math.min(900, Math.round((ratio / std.maxRatio) * 900));
   const tier = tierFromScore(score, true);
   const nextRatio = (tier.nextScore / 900) * std.maxRatio;
-  const needKg = Math.max(0, (nextRatio / sizeFactor) * bw - best.e1rm);
+  const needKg = Math.max(0, nextRatio * bw - best.e1rm);
   return {
     muscle, has: true, score, tier,
-    bestName: best.name, e1rm: best.e1rm, ratio, rawRatio, sizeFactor, needKg, setCount: sets.length
+    bestName: best.name, e1rm: best.e1rm, ratio, needKg, setCount: sets.length
   };
 }
 
@@ -1180,18 +1223,16 @@ function getClonedName(originalName, existingList) {
 
 /* Navigation */
 function switchTab(tab){
-  const activeTab = tab === 'routine-editor' ? 'routines' : tab;
-  if (tab === 'home') {
-    document.body.classList.remove('mobile-show-right');
-  } else {
+  if (tab === 'home') document.body.classList.remove('mobile-show-right');
+  else {
     document.body.classList.add('mobile-show-right');
     document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
-    const target = $('tab-' + tab);
-    if (target) target.classList.add('active');
+    const target = $('tab-' + tab); if (target) target.classList.add('active');
     if (tab === 'analysis') renderAnalysis();
     if (tab === 'profile') loadProfile();
   }
   document.querySelectorAll('.nav-bar button').forEach(b => {
+    const activeTab = (tab === 'routine-editor') ? 'routines' : tab;
     b.classList.toggle('active', b.dataset.tab === activeTab);
   });
 }
@@ -1248,37 +1289,8 @@ function calcStreak(){
   return streak;
 }
 
-/* Legacy rank helpers retained for reference; absolute evaluation is authoritative. */
-function tierFromRP(rp){
-  const safe = Math.max(0, Math.round(rp));
-  const idx = Math.min(TIERS.length - 1, Math.floor(safe / 180));
-  const within = safe % 180;
-  const div = idx === TIERS.length - 1 ? '' : (within >= 120 ? ' I' : within >= 60 ? ' II' : ' III');
-  return {
-    tier: TIERS[idx],
-    label: `${TIERS[idx]}${div}`,
-    cls: TIERS[idx].toLowerCase(),
-    progress: idx === TIERS.length - 1 ? 100 : Math.round((within / 180) * 100),
-    nextRP: (idx + 1) * 180
-  };
-}
-function calcTotalRPLegacy(){
-  const sets = flatSets();
-  const vol = db.logs.reduce((a,l)=>a+logVolume(l),0);
-  return Math.round(db.logs.length * 40 + sets.length * 8 + vol / 250 + (db.game?.prCount||0) * 35);
-}
-function rankMetricsLegacy(){
-  const sets=flatSets(), prs=personalRecords(), weight=Number(db.profile.weight)||null;
-  const reference={벤치프레스:1.0,스쿼트:1.35,데드리프트:1.55,'오버헤드 프레스':0.65,풀업:0.75,랫풀다운:1.0};
-  let sv=Object.entries(prs).map(([name,p])=>reference[name]&&weight?Math.min(100,(p.e1rm/(weight*reference[name]))*65):null).filter(v=>v!==null);
-  let strength=sv.length?Math.round(sv.reduce((a,b)=>a+b,0)/sv.length):Math.min(100,sets.length*2);
-  let byEx={}; sets.forEach(s=>(byEx[s.name]??=[]).push(s));
-  let ch=[]; Object.values(byEx).forEach(arr=>{ arr.sort((a,b)=>a.date.localeCompare(b.date)); if(arr.length>=2){ let f=estimate1RM(arr[0]),l=estimate1RM(arr[arr.length-1]); if(f>0)ch.push(Math.max(-30,Math.min(30,(l-f)/f*100))); } });
-  let growth=ch.length?Math.round(Math.max(0,Math.min(100,50+ch.reduce((a,b)=>a+b,0)/ch.length*1.6))):Math.min(100,db.logs.length*12);
-  let sessions=recent7(0).length, goal=Number(db.profile.goal)||4, consistency=Math.round(Math.min(100,sessions/goal*100));
-  const rp = calcTotalRP();
-  return { strength, growth, consistency, rp, tier: tierFromRP(rp), has: sets.length>0 };
-}
+/* Liftoff 9-Tier Rank System */
+
 
 /* Quests & Badges */
 function getQuests(){
@@ -1334,9 +1346,30 @@ function renderHeaderPlayer(){
 }
 
 /* Home Render */
-function getTodayRoutine(){
+let todayRoutineIndex = 0;
+let todayRoutineSwipeStartX = null;
+function getTodayRoutines(){
   const todayShort = JS_DAY_TO_KOR[new Date().getDay()];
-  return db.routines.find(r => (r.days||[]).includes(todayShort)) || db.routines[0] || null;
+  return db.routines.filter(r => (r.days||[]).includes(todayShort));
+}
+function getTodayRoutine(){
+  const routines = getTodayRoutines();
+  if (!routines.length) return null;
+  todayRoutineIndex = Math.max(0, Math.min(todayRoutineIndex, routines.length-1));
+  return routines[todayRoutineIndex];
+}
+function changeTodayRoutine(delta){
+  const routines = getTodayRoutines();
+  if (!routines.length) return;
+  todayRoutineIndex = (todayRoutineIndex + delta + routines.length) % routines.length;
+  renderHome();
+}
+function handleTodayRoutineTouchStart(ev){ todayRoutineSwipeStartX = ev.changedTouches[0].clientX; }
+function handleTodayRoutineTouchEnd(ev){
+  if (todayRoutineSwipeStartX === null) return;
+  const dx = ev.changedTouches[0].clientX - todayRoutineSwipeStartX;
+  todayRoutineSwipeStartX = null;
+  if (Math.abs(dx) > 45) changeTodayRoutine(dx < 0 ? 1 : -1);
 }
 function renderHome(){
   renderHeaderPlayer();
@@ -1374,15 +1407,20 @@ function renderHome(){
     $('mainWorkoutActionBtn').textContent = '운동 시작하기 ›';
     $('stickyWorkoutBar').classList.remove('show');
     if (rt) {
+      const todayRoutines = getTodayRoutines();
       const totalSets = rt.exercises.reduce((a,e)=>a+(e.sets||3),0);
+      const touchAttrs = todayRoutines.length > 1 ? 'ontouchstart="handleTodayRoutineTouchStart(event)" ontouchend="handleTodayRoutineTouchEnd(event)"' : '';
       $('todayRoutineCard').innerHTML = `
-        <div class="row">
-          <div><b style="font-size:16px;">${esc(rt.name)}</b><div class="tiny" style="margin-top:3px;">${rt.exercises.length}종목 · ${totalSets}세트</div></div>
-          <button class="btn sm" onclick="startLiveWorkout('${rt.id}')">시작 ›</button>
+        <div class="today-routine-track" ${touchAttrs}>
+          <div class="row">
+            <div><b style="font-size:16px;">${esc(rt.name)}</b><div class="tiny" style="margin-top:3px;">${rt.exercises.length}종목 · ${totalSets}세트</div></div>
+            <button class="btn sm" onclick="startLiveWorkout('${rt.id}')">시작 ›</button>
+          </div>
+          <div class="routine-preview-grid">
+            ${rt.exercises.map(e=>`<div class="routine-preview-item"><b>${esc(e.name)} ${e.superset?`<span class="superset-badge">${e.superset}</span>`:''}</b><span>×${e.sets}set · ${fmtTime(e.rest)}</span></div>`).join('')}
+          </div>
         </div>
-        <div class="routine-preview-grid">
-          ${rt.exercises.map(e=>`<div class="routine-preview-item"><b>${esc(e.name)} ${e.superset?`<span class="superset-badge">${e.superset}</span>`:''}</b><span>×${e.sets}set · ${fmtTime(e.rest)}</span></div>`).join('')}
-        </div>`;
+        ${todayRoutines.length > 1 ? `<div class="today-routine-nav"><button aria-label="이전 루틴" onclick="changeTodayRoutine(-1)">‹</button><div class="today-routine-dots">${todayRoutines.map((x,i)=>`<button aria-label="${i+1}번째 루틴" class="today-routine-dot ${i===todayRoutineIndex?'active':''}" onclick="todayRoutineIndex=${i};renderHome();"></button>`).join('')}</div><span class="today-routine-count">${todayRoutineIndex+1} / ${todayRoutines.length}</span><button aria-label="다음 루틴" onclick="changeTodayRoutine(1)">›</button></div>` : ''}`;
       $('summaryDoneSets').textContent = '0';
       $('summaryVolume').textContent = '0 kg';
       $('liveSetsCount').textContent = `0/${totalSets}`;
@@ -1430,7 +1468,7 @@ function attachFloatingDrag(container, itemSelector, onReorder) {
     } else cleanup();
   };
   container.onpointerdown = (e) => {
-    if (e.target.closest('button, input, select, textarea, a, [contenteditable="true"]')) return;
+    if (e.target.closest('button') || e.target.closest('input') || e.target.closest('select')) return;
     const card = e.target.closest(itemSelector); if (!card) return;
     const all = Array.from(container.querySelectorAll(itemSelector));
     startIdx = all.indexOf(card); targetIdx = startIdx; sourceEl = card;
@@ -1730,7 +1768,7 @@ function renderLivePickerList(){
   $('livePickerList').innerHTML = EX.filter(e=>(e.name+' '+e.muscle+' '+e.type).toLowerCase().includes(q)).map(e=>`
     <div class="picker-item">
       <div><b>${esc(e.name)}</b><div class="tiny">${e.muscle} · ${e.type}</div></div>
-      <button class="btn sm" onclick="addLiveExFromPicker('${e.name.replace(/'/g,"\\'")}')">＋ 추가</button>
+<button class="btn sm" onclick="addLiveExFromPicker('${e.name.replace(/'/g,"\\'")}')">＋ 추가</button>
     </div>`).join('');
 }
 function addLiveExFromPicker(name){
@@ -1756,6 +1794,20 @@ function assignSuperset(group){
   toast(group ? `슈퍼세트 ${group} 그룹으로 묶었습니다.` : '슈퍼세트를 해제했습니다.');
 }
 
+/* Custom exercise registration */
+let returnToLivePicker = false;
+function openCustomExercise(fromLive=false){ returnToLivePicker=!!fromLive; $('customExName').value=''; openModal('customExerciseModal'); }
+function saveCustomExercise(){
+  const name=$('customExName').value.trim(), muscle=$('customExMuscle').value, type=$('customExType').value;
+  if(!name){toast('운동 이름을 입력하세요.');return;}
+  if(EX.some(e=>canonicalExerciseName(e.name).replace(/[\s·_-]/g,'').toLowerCase()===canonicalExerciseName(name).replace(/[\s·_-]/g,'').toLowerCase())){toast('이미 등록된 운동입니다.');return;}
+  const item={name,muscle,type,custom:true}; db.customExercises.push(item); EX.push({...item,id:'custom-'+db.customExercises.length});
+  persist(); closeModal('customExerciseModal');
+  if(returnToLivePicker && activeSession){ $('livePickerSearch').value=name; renderLivePickerList(); openModal('livePickerModal'); }
+  else { $('editorSearch').value=name; renderEditorPicker(); }
+  toast('나만의 운동을 등록했습니다.');
+}
+
 /* Routines & Editor */
 function renderRoutines(){
   $('routineCount').textContent = `${db.routines.length}/20`;
@@ -1779,7 +1831,7 @@ function renderRoutines(){
     const [moved] = db.routines.splice(from, 1); db.routines.splice(to, 0, moved); persist();
   });
 }
-function deleteRoutine(id){ if (confirm('이 루틴을 삭제할까요?')) { db.routines = db.routines.filter(r=>r.id!==id); persist(); } }
+function deleteRoutine(id){ if (confirm('이 루틴을 삭제할까요?')) { db.routines = db.routines.filter(r=>r.id!==id); todayRoutineIndex=0; persist(); } }
 function openRoutineEditor(id=null){
   const rt = id ? db.routines.find(r=>r.id===id) : null;
   editorState = { id: rt?rt.id:null, name: rt?rt.name:'', days: rt?[...(rt.days||[])]:[], exercises: rt?rt.exercises.map(e=>({...e})):[], muscle:'전체', equip:'전체' };
@@ -1798,7 +1850,17 @@ function setEditorFilter(k,v){ editorState[k]=v; renderEditorFilters(); renderEd
 function toggleFav(name){ db.favorites = db.favorites.includes(name) ? db.favorites.filter(x=>x!==name) : [...db.favorites, name]; localStorage.setItem('forge_v2', JSON.stringify(db)); renderEditorPicker(); }
 function renderEditorPicker(){
   const q = $('editorSearch').value.trim().toLowerCase();
-  const filtered = EX.filter(e=>(editorState.muscle==='전체'||e.muscle===editorState.muscle)&&(editorState.equip==='전체'||e.type===editorState.equip)&&(!q||(e.name+' '+e.muscle+' '+e.type).toLowerCase().includes(q)))
+  const normalizeEquip = v => ({'스미스머신':'스미스','smith':'스미스','bodyweight':'맨몸','맨몸운동':'맨몸'}[String(v||'').toLowerCase()] || String(v||''));
+  const equipFilter = normalizeEquip(editorState.equip);
+  const searchText = q.replace(/\\s+/g,'');
+  const filtered = EX.filter(e=>{
+    const equipOK = equipFilter==='전체' || normalizeEquip(e.type)===equipFilter;
+    const muscleOK = editorState.muscle==='전체' || e.muscle===editorState.muscle;
+    const haystack = (e.name+' '+e.muscle+' '+e.type).toLowerCase();
+    const compact = haystack.replace(/\\s+/g,'');
+    const aliases = e.name.includes('스미스머신') ? 'smith smithmachine 스미스머신' : '';
+    return equipOK && muscleOK && (!q || haystack.includes(q) || compact.includes(searchText) || aliases.includes(q));
+  })
     .sort((a,b)=>(db.favorites.includes(b.name)?1:0)-(db.favorites.includes(a.name)?1:0));
   $('editorPickerList').innerHTML = filtered.map(e=>{
     const picked = editorState.exercises.some(x=>x.name===e.name), fav = db.favorites.includes(e.name);
@@ -1847,7 +1909,7 @@ function saveRoutineFromEditor(){
   if (!editorState.exercises.length) { toast('최소 한 개 이상의 운동을 추가하세요.'); return; }
   const obj = { id: editorState.id || Date.now().toString(), name, days: [...editorState.days], exercises: editorState.exercises.map(e=>({...e})) };
   if (editorState.id) db.routines = db.routines.map(r=>r.id===editorState.id?obj:r); else db.routines.push(obj);
-  persist(); switchTab('routines'); toast('루틴이 저장되었습니다!');
+  todayRoutineIndex=0; persist(); switchTab('routines'); toast('루틴이 저장되었습니다!');
 }
 
 /* Logs & Coach */
@@ -1879,21 +1941,7 @@ function historyDetail(id){
 }
 function deleteLog(id){ if (confirm('이 기록을 삭제할까요?')) { db.logs = db.logs.filter(l=>l.id!==id); persist(); } }
 function recommend(){
-  const result = $('recommendResult');
-  const logs = db.logs.slice().sort((a,b)=>(b.startedAt||0)-(a.startedAt||0)||b.date.localeCompare(a.date));
-  if (!logs.length) {
-    result.innerHTML = '<div class="empty">운동 기록이 쌓이면 다음 세션을 추천해 드립니다.</div>';
-    return;
-  }
-  const latest = logs[0];
-  const recentNames = new Set((latest.exercises||[]).map(e=>e.name));
-  const usedMuscles = new Set((latest.exercises||[]).map(e=>e.muscle));
-  const candidates = EX.filter(e=>!recentNames.has(e.name) && !usedMuscles.has(e.muscle)).slice(0,4);
-  const fallback = EX.filter(e=>!recentNames.has(e.name)).slice(0,4);
-  const picks = candidates.length ? candidates : fallback;
-  result.innerHTML = `<div class="small muted">최근 세션: ${esc(latest.name||'운동 세션')} · ${esc(latest.date)}</div><div class="item"><b>다음 세션 추천</b><div class="small" style="margin-top:6px;line-height:1.8">${picks.length ? picks.map(e=>`${esc(e.name)} <span class="tiny">(${e.muscle})</span>`).join('<br>') : '운동 종목을 추가해 보세요.'}</div></div>`;
-}
-
+  const logs = db.logs.slice().sort((a,b)=>b.date.localeCompare(a.date));
 /* Rank, Self-Compare, Quests & Badges */
 function renderSelfCompare(){
   const curLogs = recent7(0), prevLogs = recent7(1);
@@ -1918,7 +1966,6 @@ function renderSelfCompare(){
 }
 
 function renderAnalysis(){
-  const sets = flatSets();
   const r = rankMetrics();
   const lv = levelFromXP(calcTotalXP());
   const st = calcStreak();
@@ -1929,17 +1976,7 @@ function renderAnalysis(){
     ? `종합 ${r.rp}점 / 900점 · 다음 승급까지 ${Math.max(0, r.tier.nextScore - r.rp)}점`
     : '기록을 쌓으면 체중·성별 기준 절대평가 랭크가 계산됩니다.';
   $('analysisProgress').style.width = `${r.tier.progress}%`;
-  const h = Number(db.profile.height) || 170;
-  $('evalBasisLabel').textContent = `${h}cm · ${r.bw}kg · ${db.profile.sex==='female'?'여성':'남성'} 기준`;
-  const currentScore = r.has ? r.rp : 0;
-  $('rankTierTable').innerHTML = TIERS.map((tier,i) => {
-    const min = i * 100, max = i === 8 ? 900 : (i + 1) * 100 - 1;
-    const active = r.has && currentScore >= min && currentScore <= max;
-    return `<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line);gap:10px;${active?'background:var(--accent-soft);border-radius:8px;padding-left:8px;padding-right:8px;':''}">
-      <div style="min-width:0;flex:1;"><b class="${tier.toLowerCase()}" style="font-size:12px;">${TIER_NAMES_KO[i]} · ${tier}</b><div class="tiny">${TIER_DESCRIPTIONS[i]}</div></div>
-      <div style="text-align:right;white-space:nowrap;"><b style="font-size:12px;">${min}–${max}점</b>${active?'<div class="tiny" style="color:var(--accent);font-weight:900;">현재 등급</div>':''}</div>
-    </div>`;
-  }).join('');
+  $('evalBasisLabel').textContent = `${r.bw}kg · ${db.profile.sex==='female'?'여성':'남성'} 기준`;
 
   renderSelfCompare();
 
@@ -1952,7 +1989,7 @@ function renderAnalysis(){
       <div class="progress"><i style="width:${ev.tier.progress}%"></i></div>
       <div class="tiny" style="margin-top:6px;line-height:1.45;">
         ${ev.has
-          ? `<b>${esc(ev.bestName)}</b><br>추정 1RM ${ev.e1rm.toFixed(1)}kg · 체격보정 지수 ${ev.ratio.toFixed(2)}<br>점수 ${ev.score}/900 ${ev.tier.tier==='CHALLENGER'?'· 최고 티어!':`· 승급 +${ev.needKg.toFixed(1)}kg`}`
+          ? `<b>${esc(ev.bestName)}</b><br>추정 1RM ${ev.e1rm.toFixed(1)}kg (${ev.ratio.toFixed(2)}×BW)<br>점수 ${ev.score}/900 ${ev.tier.tier==='CHALLENGER'?'· 최고 티어!':`· 승급 +${ev.needKg.toFixed(1)}kg`}`
           : '기록 없음 (운동 완료 시 산정)'}
       </div>
     </div>`).join('');
@@ -2000,24 +2037,15 @@ function renderAnalysis(){
 /* Profile & Backup */
 function loadProfile(){
   const p = db.profile;
-  $('profileHeight').value=p.height||''; $('profileWeight').value=p.weight||''; $('profileSex').value=p.sex||'male';
+  $('profileWeight').value=p.weight||''; $('profileSex').value=p.sex||'male';
   $('profileExperience').value=p.experience||'beginner'; $('profileGoal').value=String(p.goal||4);
 }
 function saveProfile(){
-  const height = Number($('profileHeight').value);
-  const weight = Number($('profileWeight').value);
-  if (height && (height < 100 || height > 230)) return toast('키는 100~230cm 범위로 입력해 주세요.');
-  if (weight && (weight < 25 || weight > 350)) return toast('체중은 25~350kg 범위로 입력해 주세요.');
-  db.profile = {height:height||'', weight:weight||'', sex:$('profileSex').value, experience:$('profileExperience').value, goal:Number($('profileGoal').value)||4};
+  db.profile = {weight:$('profileWeight').value, sex:$('profileSex').value, experience:$('profileExperience').value, goal:Number($('profileGoal').value)||4};
   persist(); toast('프로필을 저장했습니다.');
 }
 function exportBackup(){
-  const payload = JSON.stringify(db,null,2);
-  if (window.ForgeBridge && typeof window.ForgeBridge.saveBackup === 'function') {
-    window.ForgeBridge.saveBackup(payload);
-    return;
-  }
-  const blob = new Blob([payload],{type:'application/json'});
+  const blob = new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href=url; a.download='FORGE-v8-backup-'+dateKey()+'.json'; a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -2038,7 +2066,19 @@ function importBackup(ev){
 }
 
 $('liveNote').addEventListener('input', saveActive);
-function renderAll(){ renderHome(); renderLogs(); renderRoutines(); loadProfile(); renderAnalysis(); }
+function renderAll(){
+  const tasks = [
+    ['홈', renderHome],
+    ['기록', renderLogs],
+    ['루틴', renderRoutines],
+    ['프로필', loadProfile],
+    ['랭크', renderAnalysis]
+  ];
+  for (const [label, render] of tasks) {
+    try { render(); }
+    catch (error) { console.error(`[FORGE] ${label} 화면 렌더링 오류`, error); }
+  }
+}
 if (activeSession) {
   $('liveNote').value = activeSession.note || '';
   $('liveRoutineTitle').textContent = activeSession.name;
@@ -2047,7 +2087,18 @@ if (activeSession) {
 }
 renderAll();
 updateClock();
+}
 </script>
-<script>if (location.protocol === 'https:' || location.hostname === 'localhost') { if ('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{})); }</script>
+
+<script>
+/* FORGE PWA refresh: keep app shell current after GitHub Pages deployments. */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
+      .then(reg => reg.update())
+      .catch(err => console.warn('FORGE service worker registration:', err));
+  });
+}
+</script>
 </body>
 </html>
