@@ -4,12 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B0F14">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/forge-192.png">
-<link rel="apple-touch-icon" href="icons/forge-192.png">
 <title>FORGE v8 — Liftoff Gamified Edition</title>
 <style>
 :root {
@@ -547,7 +541,11 @@ label { display: block; color: var(--muted); font-size: 12px; font-weight: 700; 
 .filter-chip { padding: 6px 11px; border-radius: 20px; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .filter-chip.active { color: var(--accent); background: var(--accent-soft); }
 .picker-box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; max-height: 280px; overflow-y: auto; margin: 10px 0 18px; }
-.picker-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); gap: 10px; }
+.picker-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--line); gap: 7px; min-width: 0; }
+.picker-item > div, .picker-item .flex { min-width: 0; flex: 1 1 auto; }
+.picker-item b { display: block; font-size: 12px; line-height: 1.3; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.picker-item .tiny { font-size: 10px; line-height: 1.25; margin-top: 2px; }
+.picker-item .btn { flex: 0 0 auto; padding: 6px 8px; font-size: 11px; white-space: nowrap; }
 .picker-item:last-child { border-bottom: 0; }
 .picker-item b.picked { color: var(--accent); }
 .star-btn { background: none; border: 0; font-size: 18px; color: #475569; padding: 2px 4px; }
@@ -965,15 +963,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
   <div class="row" style="margin-bottom:10px"><h2>나만의 운동 등록</h2><button class="btn ghost sm" onclick="closeModal('customExerciseModal')">닫기</button></div>
   <label>운동 이름</label><input id="customExName" placeholder="예: 케이블 원암 리어델트 플라이" maxlength="60">
   <div class="grid2" style="margin-top:10px"><div><label>운동 부위</label><select id="customExMuscle"><option>가슴</option><option>등</option><option>어깨</option><option>팔</option><option>하체</option><option>코어</option><option>유산소</option><option>전신</option><option>기타</option></select></div><div><label>장비</label><select id="customExType"><option>맨몸</option><option>머신</option><option>덤벨</option><option>바벨</option><option>스미스</option><option>케이블</option><option>밴드</option><option>케틀벨</option><option>유산소</option><option>기타</option></select></div></div>
-  <label style="margin-top:10px">자세 및 주의사항 (선택)</label><textarea id="customExNotes" rows="3" placeholder="자세 설명이나 개인 메모"></textarea>
   <button class="btn primary-solid full" style="margin-top:12px" onclick="saveCustomExercise()">운동 등록하기</button>
 </dialog>
-<dialog id="exerciseGuideModal">
-  <div class="row" style="margin-bottom:10px"><h2 id="guideTitle">운동 자세</h2><button class="btn ghost sm" onclick="closeModal('exerciseGuideModal')">닫기</button></div>
-  <div id="guideVisual" class="card" style="padding:10px;text-align:center"></div>
-  <div id="guideText" class="small" style="line-height:1.8;margin-top:12px"></div>
-</dialog>
-
 <dialog id="supersetModal">
   <div class="row" style="margin-bottom:10px;"><h2>슈퍼세트 그룹 설정</h2><button class="btn ghost sm" onclick="closeModal('supersetModal')">닫기</button></div>
   <p class="small muted">같은 그룹(S1, S2, S3)으로 묶은 종목은 보라색 라인으로 연결되며, 세트 체크 시 다음 종목으로 자동 안내됩니다.</p>
@@ -1045,6 +1036,30 @@ const EXTRA_EXERCISES = [
 ];
 const extraNames = new Set(EX.map(e=>e.name));
 EXTRA_EXERCISES.forEach(([name,muscle,type])=>{ if(!extraNames.has(name)){ EX.push({id:EX.length,name,muscle,type,custom:false}); extraNames.add(name); } });
+// Catalog cleanup: merge spelling/spacing aliases while retaining genuinely different equipment or variations.
+const EXERCISE_ALIASES = {
+  '푸시업':'푸쉬업', '푸쉬 업':'푸쉬업', '푸시 업':'푸쉬업',
+  '스미스머신 숄더 프레스':'스미스머신 숄더프레스',
+  '스미스머신 카프 레이즈':'스미스머신 카프레이즈',
+  '스미스머신 인클라인 벤치':'스미스머신 인클라인 벤치프레스',
+  '스미스머신 인클라인 프레스':'스미스머신 인클라인 벤치프레스',
+  '스미스머신 플랫 벤치프레스':'스미스머신 벤치프레스',
+  '스미스머신 벤트오버 로우':'스미스머신 바벨 로우',
+  '스미스머신 언더그립 로우':'스미스머신 바벨 로우',
+  '머신 체스트 플라이':'펙덱 플라이',
+  '펙덱':'펙덱 플라이',
+  '스탠딩 카프 레이즈 머신':'스탠딩 카프레이즈 머신',
+  '스미스머신 스탠딩 카프레이즈':'스미스머신 카프레이즈'
+};
+const canonicalExerciseName = name => EXERCISE_ALIASES[name] || String(name).replace(/\s+/g,' ').trim();
+const seenExerciseKeys = new Set();
+for (let i=EX.length-1; i>=0; i--) {
+  const e=EX[i], canonical=canonicalExerciseName(e.name), key=canonical.replace(/[\s·_-]/g,'').toLowerCase()+'|'+e.muscle+'|'+e.type;
+  if (seenExerciseKeys.has(key)) EX.splice(i,1);
+  else { e.name=canonical; seenExerciseKeys.add(key); }
+}
+EX.forEach((e,i)=>e.id=i);
+
 
 function defaultDB(){
   return {
@@ -1090,7 +1105,7 @@ function readDB(){
 }
 
 let db = readDB();
-db.customExercises.forEach((e,i)=>{ if(e && e.name && !EX.some(x=>x.name===e.name)) EX.push({...e,id:'custom-'+i,custom:true}); });
+db.customExercises.forEach((e,i)=>{ if(e && e.name && !EX.some(x=>canonicalExerciseName(x.name).replace(/[\s·_-]/g,'').toLowerCase()===canonicalExerciseName(e.name).replace(/[\s·_-]/g,'').toLowerCase())) EX.push({...e,id:'custom-'+i,custom:true}); });
 let activeSession = null;
 let liveTimerInt = null;
 let liveStartMs = 0;
@@ -1783,7 +1798,7 @@ function renderLivePickerList(){
   $('livePickerList').innerHTML = EX.filter(e=>(e.name+' '+e.muscle+' '+e.type).toLowerCase().includes(q)).map(e=>`
     <div class="picker-item">
       <div><b>${esc(e.name)}</b><div class="tiny">${e.muscle} · ${e.type}</div></div>
-      <button class="btn ghost sm" onclick="showExerciseGuide('${e.name.replace(/'/g,"\\'")}')">자세</button><button class="btn sm" onclick="addLiveExFromPicker('${e.name.replace(/'/g,"\\'")}')">＋ 추가</button>
+<button class="btn sm" onclick="addLiveExFromPicker('${e.name.replace(/'/g,"\\'")}')">＋ 추가</button>
     </div>`).join('');
 }
 function addLiveExFromPicker(name){
@@ -1809,38 +1824,18 @@ function assignSuperset(group){
   toast(group ? `슈퍼세트 ${group} 그룹으로 묶었습니다.` : '슈퍼세트를 해제했습니다.');
 }
 
-/* Custom exercise registration and built-in posture diagrams */
+/* Custom exercise registration */
 let returnToLivePicker = false;
-function openCustomExercise(fromLive=false){ returnToLivePicker=!!fromLive; $('customExName').value=''; $('customExNotes').value=''; openModal('customExerciseModal'); }
+function openCustomExercise(fromLive=false){ returnToLivePicker=!!fromLive; $('customExName').value=''; openModal('customExerciseModal'); }
 function saveCustomExercise(){
-  const name=$('customExName').value.trim(), muscle=$('customExMuscle').value, type=$('customExType').value, notes=$('customExNotes').value.trim();
+  const name=$('customExName').value.trim(), muscle=$('customExMuscle').value, type=$('customExType').value;
   if(!name){toast('운동 이름을 입력하세요.');return;}
-  if(EX.some(e=>e.name.toLowerCase()===name.toLowerCase())){toast('이미 등록된 운동입니다.');return;}
-  const item={name,muscle,type,notes,custom:true}; db.customExercises.push(item); EX.push({...item,id:'custom-'+db.customExercises.length});
+  if(EX.some(e=>canonicalExerciseName(e.name).replace(/[\s·_-]/g,'').toLowerCase()===canonicalExerciseName(name).replace(/[\s·_-]/g,'').toLowerCase())){toast('이미 등록된 운동입니다.');return;}
+  const item={name,muscle,type,custom:true}; db.customExercises.push(item); EX.push({...item,id:'custom-'+db.customExercises.length});
   persist(); closeModal('customExerciseModal');
   if(returnToLivePicker && activeSession){ $('livePickerSearch').value=name; renderLivePickerList(); openModal('livePickerModal'); }
   else { $('editorSearch').value=name; renderEditorPicker(); }
   toast('나만의 운동을 등록했습니다.');
-}
-function movementPattern(name,muscle){
- const n=name.toLowerCase();
- if(/스쿼트|런지|레그프레스|스텝업|월싯|카프/.test(n))return 'squat';
- if(/데드리프트|굿모닝|풀스루|힙 쓰러스트|글루트 브리지|rDL/i.test(n))return 'hinge';
- if(/로우|풀업|친업|랫풀|풀오버|슈러그/.test(n))return 'pull';
- if(/프레스|푸쉬업|푸시업|딥스|플라이/.test(n))return 'push';
- if(/컬|킥백|익스텐션/.test(n))return 'arm';
- if(/플랭크|크런치|레그레이즈|업|우드찹|팔로프|싯업|시트업/.test(n))return 'core';
- if(muscle==='하체')return 'squat'; if(muscle==='등')return 'pull'; if(muscle==='가슴'||muscle==='어깨')return 'push'; return 'core';
-}
-function postureSvg(pattern){
- const person = pattern==='squat' ? '<circle cx="100" cy="28" r="9"/><path d="M100 38 L100 76 L78 92 L62 124 M100 76 L122 92 L138 124 M100 48 L75 60 L63 78 M100 48 L125 60 L137 78"/>' : pattern==='hinge' ? '<circle cx="105" cy="32" r="9"/><path d="M100 42 L75 72 L62 105 L48 128 M75 72 L105 86 L125 122 M82 63 L55 77 L42 96 M82 63 L110 75 L135 91"/>' : pattern==='pull' ? '<circle cx="100" cy="34" r="9"/><path d="M100 44 L100 92 M100 56 L70 68 L55 42 M100 56 L130 68 L145 42 M100 92 L80 126 M100 92 L120 126"/>' : pattern==='push' ? '<circle cx="100" cy="34" r="9"/><path d="M100 44 L100 88 L75 112 L58 112 M100 88 L125 112 L142 112 M100 54 L72 64 L48 76 M100 54 L128 64 L152 76"/>' : pattern==='arm' ? '<circle cx="100" cy="30" r="9"/><path d="M100 40 L100 94 M100 54 L72 70 L82 92 M100 54 L128 70 L118 92 M100 94 L82 128 M100 94 L118 128"/>' : '<circle cx="100" cy="30" r="9"/><path d="M100 40 L100 94 M100 56 L68 72 L48 60 M100 56 L132 72 L152 60 M100 94 L78 128 M100 94 L122 128"/>';
- return `<svg viewBox="0 0 200 155" role="img" aria-label="운동 자세 도식" style="width:100%;max-width:280px;height:155px"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${person}</g><path d="M22 140H178" stroke="var(--line)" stroke-width="2"/><path d="M160 24l12 0m-6 -6l6 6 -6 6" stroke="var(--accent)" fill="none" stroke-width="3"/><text x="100" y="153" text-anchor="middle" fill="var(--muted)" font-size="8">동작 개념도 · 실제 자세는 운동별 안내 참고</text></svg>`;
-}
-function showExerciseGuide(name){
- const e=EX.find(x=>x.name===name); if(!e)return;
- const pattern=movementPattern(name,e.muscle);
- const cues={squat:'발을 어깨너비로 두고 무릎과 발끝 방향을 맞춥니다. 엉덩이를 뒤·아래로 내리며 발바닥 전체로 바닥을 밀어 올라옵니다.',hinge:'척추 중립을 유지하고 엉덩이를 뒤로 보내며 고관절을 접습니다. 허리로 당기지 말고 엉덩이와 햄스트링의 움직임을 느낍니다.',pull:'어깨를 으쓱하지 말고 견갑을 먼저 안정시킨 뒤 팔꿈치를 몸통 방향으로 당깁니다. 반동 없이 천천히 돌아옵니다.',push:'손목과 팔꿈치를 안정시키고 몸통을 단단히 유지합니다. 어깨가 과하게 앞으로 말리지 않도록 통제하며 밀어냅니다.',arm:'상완과 몸통을 고정하고 목표 관절만 움직입니다. 반동을 줄이고 내리는 구간도 천천히 통제합니다.',core:'갈비뼈와 골반을 정렬하고 복부에 힘을 줍니다. 허리가 과하게 꺾이거나 골반이 흔들리지 않게 유지합니다.'};
- $('guideTitle').textContent=name; $('guideVisual').innerHTML=postureSvg(pattern); $('guideText').innerHTML=`<b>${e.muscle} · ${e.type}</b><p>${esc(cues[pattern])}</p>${e.notes?`<p>${esc(e.notes)}</p>`:''}<p class="tiny muted">이 그림은 동작 유형을 설명하는 개념도이며, 실제 장비 세팅과 개인 가동범위에 맞춰 수행하세요. 통증이 있으면 중단하세요.</p>`; openModal('exerciseGuideModal');
 }
 
 /* Routines & Editor */
@@ -1899,7 +1894,7 @@ function renderEditorPicker(){
     .sort((a,b)=>(db.favorites.includes(b.name)?1:0)-(db.favorites.includes(a.name)?1:0));
   $('editorPickerList').innerHTML = filtered.map(e=>{
     const picked = editorState.exercises.some(x=>x.name===e.name), fav = db.favorites.includes(e.name);
-    return `<div class="picker-item"><div class="flex"><button class="star-btn ${fav?'fav':''}" onclick="toggleFav('${e.name.replace(/'/g,"\\'")}')">${fav?'★':'☆'}</button><div><b class="${picked?'picked':''}">${esc(e.name)}</b><div class="tiny">${e.muscle} · ${e.type}</div></div></div><button class="btn ghost sm" onclick="showExerciseGuide('${e.name.replace(/'/g,"\\'")}')">자세</button><button class="btn ${picked?'secondary':'sm'} sm" onclick="toggleEditorExercise('${e.name.replace(/'/g,"\\'")}')">${picked?'선택 취소':'＋ 추가'}</button></div>`;
+    return `<div class="picker-item"><div class="flex"><button class="star-btn ${fav?'fav':''}" onclick="toggleFav('${e.name.replace(/'/g,"\\'")}')">${fav?'★':'☆'}</button><div><b class="${picked?'picked':''}">${esc(e.name)}</b><div class="tiny">${e.muscle} · ${e.type}</div></div></div><button class="btn ${picked?'secondary':'sm'} sm" onclick="toggleEditorExercise('${e.name.replace(/'/g,"\\'")}')">${picked?'선택 취소':'＋ 추가'}</button></div>`;
   }).join('') || '<div class="empty">조건에 맞는 종목이 없습니다.</div>';
 }
 function toggleEditorExercise(name){
