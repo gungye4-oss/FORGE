@@ -2019,7 +2019,7 @@ function renderAnalysis(){
 
   $('scoreBreakdown').innerHTML = [['근력',r.strength],['성장',r.growth],['꾸준함',r.consistency]].map(([n,v])=>`<div class="barline"><span>${n}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}</b></div>`).join('');
 
-  const cur=recent7(0), prev=recent7(1), ms=[...new Set(sets.map(s=>s.muscle))];
+  const cur=recent7(0), prev=recent7(1), analysisSets=flatSets(), ms=[...new Set(analysisSets.map(s=>s.muscle))];
   $('volumeCompare').innerHTML = ms.length ? ms.map(m=>{
     const a=flatSets(cur).filter(s=>s.muscle===m).reduce((x,s)=>x+setVolume(s),0), b=flatSets(prev).filter(s=>s.muscle===m).reduce((x,s)=>x+setVolume(s),0);
     const diff = b ? Math.round((a-b)/b*100) : null;

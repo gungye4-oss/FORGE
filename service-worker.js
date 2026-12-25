@@ -1,5 +1,5 @@
 /* FORGE PWA — cache-busted release */
-const CACHE_NAME = 'forge-v8-rank-render-fix-20261225-7';
+const CACHE_NAME = 'forge-v8-rank-render-fix-20261225-8';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/forge-192.png', './icons/forge-512.png'];
 
 self.addEventListener('install', event => {
