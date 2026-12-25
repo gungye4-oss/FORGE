@@ -1,5 +1,5 @@
 /* FORGE PWA — cache-busted release */
-const CACHE_NAME = 'forge-liftoff-v8-compact-catalog-20261225-3';
+const CACHE_NAME = 'forge-liftoff-v8-single-screen-20261225-4';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/forge-192.png', './icons/forge-512.png'];
 
 self.addEventListener('install', event => {
