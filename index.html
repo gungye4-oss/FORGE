@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>FORGE v8.4 — Liftoff Gamified Edition</title>
+<title>FORGE v8.5 — Performance & Intelligence Edition</title>
 <style>
 :root {
   --bg: #0B0F14;
@@ -190,6 +190,14 @@ label { display: block; color: var(--muted); font-size: 12px; font-weight: 700; 
 .rec-mid { background: rgba(251, 191, 36, 0.14); color: #FBBF24; border: 1px solid rgba(251, 191, 36, 0.35); }
 .rec-tired { background: rgba(248, 113, 113, 0.14); color: #F87171; border: 1px solid rgba(248, 113, 113, 0.35); }
 
+.volume-compare-list { display:grid; gap:11px; }
+.volume-compare-row { display:grid; grid-template-columns:42px 1fr 76px; gap:8px; align-items:center; font-size:11px; }
+.volume-compare-bars { display:grid; gap:4px; }
+.volume-track { height:7px; background:var(--surface2); border-radius:20px; overflow:hidden; }
+.volume-track i { display:block; height:100%; border-radius:20px; background:var(--accent); }
+.volume-track.prev i { background:#64748B; }
+.volume-values { text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; font-size:10px; }
+.volume-delta { font-weight:850; text-align:right; font-size:10px; }
 .week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 10px 0 18px; }
 .week-day { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 2px; border-radius: 12px; font-size: 10.5px; color: var(--muted); }
 .week-dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; color: var(--muted); background: var(--surface2); }
@@ -426,7 +434,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
         <div class="brand-logo">F</div>
         <div>
           <div class="brand">FOR<span>GE</span></div>
-          <div class="tagline">LIFTOFF EDITION v8.4</div>
+          <div class="tagline">PERFORMANCE EDITION v8.5</div>
         </div>
       </div>
       <div class="header-player">
@@ -452,7 +460,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
 
       <button class="add-ex-banner" onclick="openLivePicker()">＋ 운동 추가</button>
 
-      <div class="row"><h3>근육 회복 상태</h3><span class="tiny">최근 기록 기준</span></div>
+      <div class="row"><h3>근육 회복 상태</h3><span class="tiny">최근 72시간 세트량 추정</span></div>
       <div id="recoveryGrid" class="recovery-grid"></div>
 
       <div class="row"><h3>이번 주 운동</h3><span class="tiny" id="weekRange"></span></div>
@@ -576,7 +584,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
             <div><div class="tiny">OVERALL TIER</div><div id="analysisRank" class="rank iron">IRON III</div></div>
             <div style="text-align:right;"><div class="tiny">LEVEL / STREAK</div><div style="font-size:15px;font-weight:900;color:var(--accent);" id="rankLevelStreak">Lv. 1 · 🔥 0일</div></div>
           </div>
-          <div id="analysisScore" class="small muted" style="margin-top:6px;">0 RP · 다음 승급까지 180 RP</div>
+          <div id="analysisScore" class="small muted" style="margin-top:6px;">주요 종목의 체중 대비 추정 1RM 기반</div>
           <div class="progress" style="margin-top:10px;"><i id="analysisProgress" style="width:0%"></i></div>
           <div id="rpBreakdown" class="rp-breakdown"></div>
         </div>
@@ -616,6 +624,15 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
           <div id="personalGrades" class="grade-grid"></div>
           <div class="tiny" style="margin:6px 0 4px;">티어 승급 기준 (절대 RP 로드맵)</div>
           <div id="tierRoadmap" class="tier-roadmap"></div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="margin-bottom:8px;">
+            <h2>📈 주간 부위별 볼륨</h2>
+            <span class="tiny">이번 주 vs 지난주</span>
+          </div>
+          <div id="weeklyVolumeCompare"></div>
+          <div class="tiny" style="margin-top:8px;">완료 세트의 중량 × 반복 횟수 합계. 운동 종류가 다르면 단순 비교에 한계가 있습니다.</div>
         </div>
 
         <div class="card">
@@ -905,7 +922,7 @@ const EX = [
 
 function defaultDB(){
   return {
-    version: 8.4,
+    version: 8.5,
     logs: [],
     routines: [],
     favorites: [],
@@ -1139,13 +1156,29 @@ function tierFromRP(rp){
   const div = idx===TIERS.length-1 ? '' : (within>=120?' I':within>=60?' II':' III');
   return { tier: TIERS[idx], label: `${TIERS[idx]}${div}`, cls: TIERS[idx].toLowerCase(), progress: idx===TIERS.length-1?100:Math.round(within/180*100), nextRP: (idx+1)*180 };
 }
-function calcTotalRP(){ return Math.round(db.logs.length*40 + flatSets().length*8 + db.logs.reduce((a,l)=>a+logVolume(l),0)/250 + (db.game?.prCount||0)*35); }
+function strengthRankData(){
+  const prs = personalRecords();
+  const weight = Number(db.profile.weight) || 72;
+  const sex = db.profile.sex || 'male';
+  const sexMult = sex === 'female' ? 0.65 : 1;
+  const heightFactor = getHeightLeverageFactor(db.profile.height, sex);
+  const tracked = [];
+  for (const ex of STD_EXERCISES) {
+    let best = prs[ex.name]?.e1rm || 0;
+    for (const alt of (ex.alts || [])) best = Math.max(best, prs[alt]?.e1rm || 0);
+    if (!best) continue;
+    const baseline = weight * ex.ratio * sexMult * heightFactor;
+    const ratio = best / Math.max(1, baseline);
+    const score = Math.max(0, Math.min(100, ((ratio - 0.55) / (2.20 - 0.55)) * 100));
+    tracked.push({ name: ex.label, best, ratio, score });
+  }
+  const average = tracked.length ? tracked.reduce((sum, x) => sum + x.score, 0) / tracked.length : 0;
+  return { tracked, average: Math.round(average), rp: Math.round(average * 16.2) };
+}
+function calcTotalRP(){ return strengthRankData().rp; }
 function calcRPBreakdown(){
-  const sessionsRP = db.logs.length * 40;
-  const setsRP = flatSets().length * 8;
-  const volRP = Math.round(db.logs.reduce((a,l)=>a+logVolume(l),0) / 250);
-  const prRP = (db.game?.prCount || 0) * 35;
-  return { sessionsRP, setsRP, volRP, prRP, total: sessionsRP + setsRP + volRP + prRP };
+  const data = strengthRankData();
+  return { tracked: data.tracked.length, average: data.average, total: data.rp };
 }
 function gradeFromRatio(val, sMin, aMin, bMin){ if (val >= sMin) return 'S'; if (val >= aMin) return 'A'; if (val >= bMin) return 'B'; return 'C'; }
 function calcPersonalGrades(){
@@ -1163,13 +1196,13 @@ function calcPersonalGrades(){
   return { items, overall: avg>=3.5?'S':avg>=2.75?'A':avg>=1.75?'B':'C' };
 }
 function rankMetrics(){
-  const sets=flatSets(), prs=personalRecords(), weight=Number(db.profile.weight)||72;
-  const reference={벤치프레스:1.0,스쿼트:1.35,데드리프트:1.55,'오버헤드 프레스':0.65,풀업:0.75,'머신 랫풀다운':1.0,'케이블 랫풀다운':1.0};
-  let sv=Object.entries(prs).map(([name,p])=>reference[name]&&weight?Math.min(100,(p.e1rm/(weight*reference[name]))*65):null).filter(v=>v!==null);
-  let strength=sv.length?Math.round(sv.reduce((a,b)=>a+b,0)/sv.length):Math.min(100,sets.length*2);
-  let sessions=recent7(0).length, goal=Number(db.profile.goal)||4, consistency=Math.round(Math.min(100,sessions/goal*100));
+  const strength = strengthRankData().average;
+  const sessions=recent7(0).length, goal=Number(db.profile.goal)||4;
+  const consistency=Math.round(Math.min(100,sessions/goal*100));
+  const recentWeeks = [0,1,2,3].map(offset => recent7(offset).length);
+  const growth = Math.round(Math.min(100, (recentWeeks[0] + recentWeeks[1] + recentWeeks[2] + recentWeeks[3]) / Math.max(1, goal*4) * 100));
   const rp = calcTotalRP();
-  return { strength, growth: Math.min(100, db.logs.length*12), consistency, rp, tier: tierFromRP(rp) };
+  return { strength, growth, consistency, rp, tier: tierFromRP(rp) };
 }
 
 function getQuests(){
@@ -1347,17 +1380,28 @@ function attachAutoScrollDrag(container, itemSelector, onReorder){
 }
 
 /* Home, Recovery & Multi-Routine Swipe Carousel */
+function recoveryLoadForMuscle(muscle, now=Date.now()){
+  let weightedSets = 0;
+  for (const log of db.logs) {
+    const ageHours = Math.max(0, (now - (log.endedAt || log.startedAt || parseDate(log.date).getTime())) / 3600000);
+    if (ageHours > 72) continue;
+    const weight = ageHours <= 24 ? 1 : ageHours <= 48 ? 0.6 : 0.3;
+    for (const ex of (log.exercises || [])) {
+      if (ex.muscle !== muscle) continue;
+      weightedSets += (ex.sets || []).filter(set => !set.isWarmup && Number(set.reps) > 0).length * weight;
+    }
+  }
+  return Math.round(weightedSets * 10) / 10;
+}
 function renderRecovery(){
-  const muscles = ['가슴','등','어깨','팔','하체','코어'], now = new Date(); now.setHours(12,0,0,0);
+  const muscles = ['가슴','등','어깨','팔','하체','코어'];
   $('recoveryGrid').innerHTML = muscles.map(m => {
-    const last = db.logs.filter(l=>(l.exercises||[]).some(e=>e.muscle===m)).sort((a,b)=>b.date.localeCompare(a.date))[0];
-    if (!last) return `<div class="rec-card"><b>${m}</b><span class="rec-dot rec-ready">회복 완료</span></div>`;
-    const diff = Math.floor((now - parseDate(last.date))/86400000);
-    if (diff<=1) return `<div class="rec-card"><b>${m}</b><span class="rec-dot rec-tired">피로</span></div>`;
-    if (diff===2) return `<div class="rec-card"><b>${m}</b><span class="rec-dot rec-mid">회복 중</span></div>`;
-    return `<div class="rec-card"><b>${m}</b><span class="rec-dot rec-ready">회복 완료</span></div>`;
+    const load = recoveryLoadForMuscle(m);
+    const status = load >= 5 ? ['피로 누적','rec-tired'] : load >= 2 ? ['회복 중','rec-mid'] : ['여유 있음','rec-ready'];
+    return `<div class="rec-card"><b>${m}</b><span class="rec-dot ${status[1]}" title="가중 세트 ${load}">${status[0]} · ${load}</span></div>`;
   }).join('');
 }
+
 function renderHeaderPlayer(){
   const lv = levelFromXP(calcTotalXP());
   $('hdrLevel').textContent = `Lv. ${lv.level}`;
@@ -1612,7 +1656,7 @@ function drawRest(){
   const banner = $('restBanner');
   if (!restState) { banner.style.display='none'; return; }
   let left = restState.paused ? restState.remaining : Math.max(0, Math.ceil((restState.endAt - Date.now())/1000));
-  if (!restState.paused && left <= 0) { clearInterval(restTimerInt); restState=null; saveActive(); banner.style.display='none'; toast('휴식 종료! 다음 세트를 시작하세요.'); return; }
+  if (!restState.paused && left <= 0) { clearInterval(restTimerInt); restState=null; saveActive(); banner.style.display='none'; try { if (navigator.vibrate) navigator.vibrate([180,100,180]); } catch(e) {} toast('휴식 종료! 다음 세트를 시작하세요.'); return; }
   banner.style.display='block'; $('restBannerText').textContent = `${restState.paused?'일시정지':'휴식 중'} ${fmtTime(left)}`;
 }
 function startRestTimer(sec){ clearInterval(restTimerInt); restState={endAt:Date.now()+sec*1000,paused:false,remaining:sec}; saveActive(); drawRest(); restTimerInt=setInterval(drawRest,250); }
@@ -1823,8 +1867,46 @@ function historyDetail(id){
 }
 function deleteLog(id){ db.logs = db.logs.filter(l=>l.id!==id); persist(); }
 function recommend(){
-  const logs = db.logs.slice().sort((a,b)=>b.date.localeCompare(a.date));
-  $('recommendResult').innerHTML = logs.length ? logs[0].exercises.map(e=>`<div class="item small"><b>${esc(e.name)}</b>: 다음 세션에서 1회 추가 또는 소폭 증량을 시도해 보세요.</div>`).join('') : '<div class="small muted">기록이 쌓이면 추천이 표시됩니다.</div>';
+  const ordered = [...db.logs].sort((a,b)=>(b.endedAt||b.startedAt||parseDate(b.date).getTime())-(a.endedAt||a.startedAt||parseDate(a.date).getTime()));
+  const latestByName = new Map();
+  for (const log of ordered) for (const ex of (log.exercises || [])) if (!latestByName.has(ex.name)) latestByName.set(ex.name, {log, ex});
+  const cards = [];
+  for (const [name, current] of latestByName) {
+    const currentSets = (current.ex.sets || []).filter(x => !x.isWarmup && Number(x.reps)>0 && Number(x.weight)>0);
+    if (!currentSets.length) continue;
+    const currentBest = Math.max(...currentSets.map(estimate1RM));
+    const currentAvgReps = currentSets.reduce((a,x)=>a+Number(x.reps),0)/currentSets.length;
+    const allSetsAtTop = currentSets.every(x => Number(x.reps) >= 10);
+    const previous = ordered.slice(ordered.indexOf(current.log)+1).flatMap(log => (log.exercises||[]).filter(ex=>ex.name===name).map(ex=>({log,ex})))[0];
+    let headline, detail;
+    if (!previous) {
+      headline = allSetsAtTop ? '다음번 소폭 증량 검토' : '현재 중량으로 기준 기록 확보';
+      detail = `최근 ${currentSets.length}개 유효 세트 · 최고 추정 1RM ${currentBest.toFixed(1)}kg`;
+    } else {
+      const prevSets = (previous.ex.sets||[]).filter(x=>!x.isWarmup && Number(x.reps)>0 && Number(x.weight)>0);
+      const prevBest = prevSets.length ? Math.max(...prevSets.map(estimate1RM)) : 0;
+      const change = prevBest ? (currentBest/prevBest-1)*100 : 0;
+      if (change >= 2.5) { headline = '수행 능력 상승'; detail = `이전 ${prevBest.toFixed(1)}kg → 최근 ${currentBest.toFixed(1)}kg 추정 1RM (${change.toFixed(1)}%)`; }
+      else if (change <= -5) { headline = '중량 유지 권장'; detail = `이전 기록보다 추정 1RM ${Math.abs(change).toFixed(1)}% 낮음. 컨디션과 휴식 확인`; }
+      else if (allSetsAtTop) { headline = '반복 상단 도달 · 소폭 증량 검토'; detail = `최근 평균 ${currentAvgReps.toFixed(1)}회 · 추정 1RM 변화 ${change>=0?'+':''}${change.toFixed(1)}%`; }
+      else { headline = '중량 유지 · 반복 횟수 개선'; detail = `최근 평균 ${currentAvgReps.toFixed(1)}회 · 다음 목표는 같은 중량에서 1회 추가`; }
+    }
+    cards.push(`<div class="item small"><div class="row"><b>${esc(name)}</b><span class="q-cat q-weekly">${headline}</span></div><div class="tiny" style="margin-top:5px;">${esc(detail)}</div></div>`);
+  }
+  $('recommendResult').innerHTML = cards.length ? cards.slice(0,12).join('') + '<div class="tiny" style="margin-top:8px;">추정 1RM은 세트 기록을 바탕으로 한 참고값입니다. 통증이나 컨디션 저하가 있으면 증량보다 회복을 우선하세요.</div>' : '<div class="small muted">유효한 중량·반복 기록이 쌓이면 종목별 비교 추천이 표시됩니다.</div>';
+}
+
+function renderWeeklyVolumeCompare(){
+  const start = weekStart(0);
+  const prevStart = new Date(start); prevStart.setDate(prevStart.getDate()-7);
+  const end = new Date(); end.setHours(0,0,0,0); end.setDate(end.getDate()+1);
+  const thisLogs = logsInRange(start, end);
+  const prevLogs = logsInRange(prevStart, start);
+  const muscles = ['가슴','등','어깨','팔','하체','코어'];
+  const volume = (logs, muscle) => logs.reduce((sum, log) => sum + (log.exercises||[]).filter(ex=>ex.muscle===muscle).reduce((a,ex)=>a+(ex.sets||[]).reduce((b,set)=>b+((!set.isWarmup && Number(set.reps)>0) ? (Number(set.weight)||0)*Number(set.reps) : 0),0),0),0);
+  const values = muscles.map(m=>({m,now:Math.round(volume(thisLogs,m)),prev:Math.round(volume(prevLogs,m))}));
+  const max = Math.max(1,...values.flatMap(x=>[x.now,x.prev]));
+  $('weeklyVolumeCompare').innerHTML = `<div class="volume-compare-list">${values.map(x=>{const delta=x.prev?Math.round((x.now/x.prev-1)*100):null;return `<div class="volume-compare-row"><b>${x.m}</b><div class="volume-compare-bars"><div class="volume-track"><i style="width:${x.now/max*100}%"></i></div><div class="volume-track prev"><i style="width:${x.prev/max*100}%"></i></div></div><div class="volume-values"><div>${fmt(x.now)}</div><div>${fmt(x.prev)}</div>${x.prev?`<div style="color:${delta>=0?'var(--accent)':'#F87171'}">${delta>=0?'+':''}${delta}%</div>`:'<div>신규</div>'}</div></div>`}).join('')}</div><div class="tiny" style="display:flex;justify-content:space-between;margin-top:8px;"><span>● 이번 주　● 지난주</span><span>단위: kg·회</span></div>`;
 }
 
 /* Rank Standards Table (Height & Weight Based) */
@@ -1906,13 +1988,11 @@ function renderAnalysis(){
   const r = rankMetrics(), lv = levelFromXP(calcTotalXP()), rpInfo = calcRPBreakdown();
   $('analysisRank').textContent = r.tier.label; $('analysisRank').className = 'rank ' + r.tier.cls;
   $('rankLevelStreak').textContent = `Lv. ${lv.level} · 🔥 ${calcStreak()}일`;
-  $('analysisScore').textContent = `${fmt(r.rp)} RP · 다음 승급까지 ${Math.max(0,r.tier.nextRP-r.rp)} RP`;
+  $('analysisScore').textContent = `${fmt(r.rp)} 근력 RP · 평가 종목 ${rpInfo.tracked}개${rpInfo.tracked < 3 ? ' · 잠정 랭크' : ''} · 다음 승급까지 ${Math.max(0,r.tier.nextRP-r.rp)} RP`;
   $('analysisProgress').style.width = `${r.tier.progress}%`;
   $('rpBreakdown').innerHTML = `
-    <div class="rp-box"><span>출석 세션</span><b>+${fmt(rpInfo.sessionsRP)} RP</b></div>
-    <div class="rp-box"><span>누적 세트</span><b>+${fmt(rpInfo.setsRP)} RP</b></div>
-    <div class="rp-box"><span>누적 볼륨</span><b>+${fmt(rpInfo.volRP)} RP</b></div>
-    <div class="rp-box"><span>신기록(PR)</span><b>+${fmt(rpInfo.prRP)} RP</b></div>
+    <div class="rp-box"><span>평가 종목</span><b>${rpInfo.tracked}개</b></div>
+    <div class="rp-box"><span>평균 근력 달성도</span><b>${rpInfo.average}/100</b></div>
   `;
   renderRankStandardsTable();
   const evalData = calcPersonalGrades();
@@ -1920,11 +2000,12 @@ function renderAnalysis(){
   $('personalGrades').innerHTML = evalData.items.map(it => `<div class="grade-card"><div class="grade-info"><b>${esc(it.name)}</b><span>${esc(it.detail)}</span></div><div class="grade-badge grade-${it.grade}">${it.grade}</div></div>`).join('');
   const curIdx = Math.min(TIERS.length - 1, Math.floor(Math.max(0, r.rp) / 180));
   $('tierRoadmap').innerHTML = TIERS.map((t, idx) => `<div class="tier-step ${idx===curIdx?'current':(idx<curIdx?'reached':'')}"><b class="${t.toLowerCase()}">${t}</b><span>${fmt(idx * 180)} RP+</span></div>`).join('');
+  renderWeeklyVolumeCompare();
   renderQuests();
   const badges = getBadges(); $('badgeCount').textContent = `${badges.filter(b=>b.ok).length}/${badges.length}`;
   $('badgesGrid').innerHTML = badges.map(b=>`<div class="badge-card ${b.ok?'unlocked':''}"><div class="badge-ico">${b.ico}</div><div class="badge-title">${b.title}</div><div class="badge-sub">${b.sub}</div></div>`).join('');
   $('muscleRanks').innerHTML = ['가슴','등','어깨','팔','하체','코어'].map(m=>{ const cnt=flatSets().filter(s=>s.muscle===m).length, t=tierFromRP(cnt*24); return `<div class="muscle-tier-card"><div class="row"><b>${m}</b><span class="tier-badge-sm ${t.cls}">${t.label}</span></div><div class="tiny" style="margin-top:4px;">누적 ${cnt}세트</div></div>`; }).join('');
-  $('scoreBreakdown').innerHTML = [['근력',r.strength],['성장',r.growth],['꾸준함',r.consistency]].map(([n,v])=>`<div class="barline"><span>${n}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}</b></div>`).join('');
+  $('scoreBreakdown').innerHTML = [['근력 지표',r.strength],['4주 활동',r.growth],['이번 주 목표',r.consistency]].map(([n,v])=>`<div class="barline"><span>${n}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}</b></div>`).join('');
   const p = personalRecords();
   $('prTable').innerHTML = Object.keys(p).length ? `<table><thead><tr><th>종목</th><th>추정 1RM</th></tr></thead><tbody>${Object.entries(p).map(([n,v])=>`<tr><td>${esc(n)}</td><td>${v.e1rm.toFixed(1)}kg</td></tr>`).join('')}</tbody></table>` : '<div class="empty">아직 PR이 없습니다.</div>';
 }
@@ -1947,7 +2028,7 @@ function saveProfile(){
   };
   persist(); toast('프로필을 저장했습니다.');
 }
-function exportBackup(){ const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}), url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download='FORGE-v8.4-backup-'+dateKey()+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+function exportBackup(){ const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}), url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download='FORGE-v8.5-backup-'+dateKey()+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
 function importBackup(ev){
   const f = ev.target.files?.[0]; if (!f) return;
   const reader = new FileReader();
@@ -1963,6 +2044,20 @@ function renderAll(){ renderHome(); renderLogs(); renderRoutines(); loadProfile(
 if (activeSession) { $('liveNote').value=activeSession.note||''; $('liveRoutineTitle').textContent=activeSession.name; liveTimerInt=setInterval(updateClock,1000); if (restState){ restTimerInt=setInterval(drawRest,250); drawRest(); } }
 renderAll();
 updateClock();
+
+// Background tabs may throttle intervals; timestamps remain authoritative.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    updateClock();
+    if (restState) drawRest();
+    if (activeSession) saveActive();
+  }
+});
+window.addEventListener('pagehide', () => { if (activeSession) saveActive(); });
+window.addEventListener('pageshow', () => {
+  updateClock();
+  if (restState) drawRest();
+});
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
