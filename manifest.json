@@ -1,24 +1,19 @@
 {
-  "name": "FORGE — Performance & Intelligence Edition",
+  "name": "FORGE v8.8 — Performance Rank Edition",
   "short_name": "FORGE",
-  "description": "근력 기반 랭크, 운동 기록 분석, 루틴 및 퀘스트 PWA",
-  "start_url": "./",
+  "description": "추정 1RM 기반 랭크·부위별 티어 및 트레이닝 로그 PWA",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#0B0F14",
   "theme_color": "#0B0F14",
+  "lang": "ko",
   "icons": [
     {
-      "src": "./icons/icon-192.png",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230B0F14'/%3E%3Ctext x='96' y='126' font-size='96' font-weight='900' font-style='italic' fill='%232DD4BF' text-anchor='middle'%3EF%3C/text%3E%3C/svg%3E",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "./icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]
