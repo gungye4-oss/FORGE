@@ -51,7 +51,7 @@ button { cursor: pointer; }
 .pane-left, .pane-right { width: 100%; min-width: 0; position: relative; }
 
 .app-header {
-  height: 64px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+  height: 64px; padding: 0 16px; display: flex; align-items: center; justify-content: flex-end;
   position: sticky; top: 0; z-index: 15; background: rgba(11, 15, 20, 0.94);
   backdrop-filter: blur(16px); border-bottom: 1px solid var(--line);
 }
@@ -550,15 +550,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
 <div class="app-shell">
   <section class="pane-left" id="paneLeft">
     <header class="app-header">
-      <div class="brand-wrap">
-        <div class="brand-logo">F</div>
-        <div>
-          <div class="brand">FOR<span>GE</span></div>
-          <div class="tagline">PERFORMANCE RANK EDITION v8.8</div>
-        </div>
-      </div>
       <div class="header-player">
-        <button class="hdr-tool-btn" onclick="openPlateCalc()" title="바벨 원판 계산기">⚖ 원판</button>
         <div class="lv-pill" onclick="switchTab('analysis')">
           <b id="hdrLevel">Lv. 1</b>
           <div class="lv-mini-bar"><i id="hdrXpBar" style="width:0%"></i></div>
