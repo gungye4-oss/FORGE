@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.json">
-<title>FORGE v8.8 — Performance Rank Edition</title>
+<title>FORGE v8.8 — Performance Rank & Upgraded Coach Edition</title>
 <style>
 :root {
   --bg: #0B0F14;
@@ -63,15 +63,8 @@ button { cursor: pointer; }
 }
 .brand { font-size: 19px; font-weight: 950; letter-spacing: -0.6px; font-style: italic; line-height: 1; }
 .brand span { color: var(--accent); }
-.tagline { font-size: 8px; letter-spacing: 1.3px; color: var(--muted); margin-top: 3px; font-weight: 700; }
 
 .header-player { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.hdr-tool-btn {
-  background: var(--surface2); border: 1px solid var(--line); border-radius: 10px;
-  padding: 5px 8px; font-size: 11px; font-weight: 800; color: var(--text);
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-}
-.hdr-tool-btn:hover { border-color: var(--accent); color: var(--accent); }
 .lv-pill {
   background: var(--surface2); border: 1px solid var(--line); border-radius: 11px;
   padding: 5px 9px; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 850;
@@ -175,6 +168,25 @@ input, select, textarea {
 input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
 input.input-warn { border-color: var(--red) !important; box-shadow: 0 0 0 3px var(--red-soft); }
 label { display: block; color: var(--muted); font-size: 12px; font-weight: 700; margin: 12px 0 6px; }
+
+/* Upgraded FORGE Coach Styles */
+.coach-toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.coach-chip {
+  padding: 5px 10px; border-radius: 20px; border: 1px solid var(--line);
+  background: var(--surface2); color: var(--muted); font-size: 11px; font-weight: 800;
+  transition: all 0.15s ease;
+}
+.coach-chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.coach-card {
+  background: var(--surface2); border: 1px solid var(--line); border-radius: 12px;
+  padding: 11px 12px; margin-bottom: 9px;
+}
+.coach-sig { font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.sig-up { background: rgba(52, 211, 153, 0.16); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.4); }
+.sig-reps { background: rgba(56, 189, 248, 0.16); color: var(--blue); border: 1px solid rgba(56, 189, 248, 0.4); }
+.sig-hold { background: rgba(251, 191, 36, 0.15); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.4); }
+.sig-deload { background: var(--red-soft); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.4); }
+.coach-target { font-size: 13px; font-weight: 900; color: var(--accent); margin-top: 6px; }
 
 .today-top {
   display: flex; justify-content: space-between; align-items: flex-start;
@@ -499,16 +511,6 @@ label { display: block; color: var(--muted); font-size: 12px; font-weight: 700; 
 .std-slot-btn:hover { color: var(--accent); }
 .std-slot-btn .swap-ico { color: var(--accent); font-size: 10px; }
 
-.unlock-celebrate {
-  background: linear-gradient(145deg, rgba(251, 191, 36, 0.16), rgba(45, 212, 191, 0.1));
-  border: 1px solid rgba(251, 191, 36, 0.5); border-radius: 12px; padding: 12px; margin-bottom: 12px;
-}
-.unlock-pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
-.unlock-pill {
-  font-size: 11px; font-weight: 850; padding: 4px 9px; border-radius: 20px;
-  background: rgba(251, 191, 36, 0.2); color: #FDE68A; border: 1px solid rgba(251, 191, 36, 0.45);
-}
-
 .barline { display: grid; grid-template-columns: 52px 1fr 48px; gap: 8px; align-items: center; margin: 11px 0; font-size: 12px; }
 .bar { height: 9px; background: var(--surface2); border-radius: 10px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: 10px; }
@@ -688,19 +690,28 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
       </div>
 
       <div id="tab-routines" class="tab-page active">
+        <div class="card" style="margin-bottom:16px;">
+          <div class="row">
+            <h2>FORGE 코치</h2>
+            <span class="tiny" id="coachMetaSummary" style="color:var(--accent);font-weight:800;">RIR·추세·회복 연동</span>
+          </div>
+          <p class="small muted">최근 기록과 RIR, 72시간 근육 피로도를 반영해 다음 과부하 목표를 계산합니다.</p>
+          <div class="coach-toolbar" id="coachFilters">
+            <button class="coach-chip active" data-coach-filter="all" onclick="setCoachFilter('all')">전체</button>
+            <button class="coach-chip" data-coach-filter="up" onclick="setCoachFilter('up')">증량 추천</button>
+            <button class="coach-chip" data-coach-filter="reps" onclick="setCoachFilter('reps')">횟수↑·유지</button>
+            <button class="coach-chip" data-coach-filter="deload" onclick="setCoachFilter('deload')">디로드·주의</button>
+          </div>
+          <button class="btn secondary full" onclick="recommend()">점진적 과부하 분석하기</button>
+          <div id="recommendResult" style="margin-top:10px;"></div>
+        </div>
+
         <div class="row" style="margin-bottom:6px;">
           <h1>☷ 루틴</h1>
           <button class="btn sm" onclick="openRoutineEditor(null)">＋ 새 루틴 만들기</button>
         </div>
         <div class="tiny" id="routineCount" style="text-align:right;margin-bottom:10px;">0/20</div>
         <div id="routineList"></div>
-
-        <div class="card" style="margin-top:18px;">
-          <h2>FORGE 코치</h2>
-          <p class="small muted">저장된 운동 기록과 RIR(여유 횟수)을 분석해 다음 세션 제안을 만듭니다.</p>
-          <button class="btn secondary full" onclick="recommend()">추천 분석하기</button>
-          <div id="recommendResult" style="margin-top:10px;"></div>
-        </div>
       </div>
 
       <div id="tab-routine-editor" class="tab-page">
@@ -896,7 +907,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); 
 </div>
 
 <nav class="nav-bar">
-  <button class="nav-home-btn active" data-tab="home" onclick="switchTab('home')"><span class="ico">⌂</span>운동</button>
+  <button class="nav-home-btn" data-tab="home" onclick="switchTab('home')"><span class="ico">⌂</span>운동</button>
   <button data-tab="workout" onclick="switchTab('workout')"><span class="ico">▤</span>기록</button>
   <button class="active" data-tab="routines" onclick="switchTab('routines')"><span class="ico">☷</span>루틴</button>
   <button data-tab="analysis" onclick="switchTab('analysis')"><span class="ico">◈</span>랭크</button>
@@ -1959,12 +1970,181 @@ function openEditLogModal(id){ const l=db.logs.find(x=>x.id===id); if(!l) return
 function saveEditedLog(){ const l=db.logs.find(x=>x.id===editingLogId); if(!l) return; l.name=$('editLogName').value.trim()||l.name; l.note=$('editLogNote').value.trim(); $('historyDetailBody').querySelectorAll('[data-ei][data-si][data-k]').forEach(el=>{ const ei=+el.dataset.ei,si=+el.dataset.si,k=el.dataset.k; if(l.exercises[ei]?.sets[si]) l.exercises[ei].sets[si][k]=(k==='rir')?el.value:Math.max(0,Number(el.value)||0); }); persist(); historyDetail(l.id); toast('수정 완료'); }
 function deleteLog(id){ db.logs=db.logs.filter(l=>l.id!==id); persist(); }
 
-function recommend(){
-  const ordered=[...db.logs].sort((a,b)=>(b.endedAt||b.startedAt||0)-(a.endedAt||a.startedAt||0));
-  const latest=new Map(); for(const l of ordered) for(const e of (l.exercises||[])) if(!latest.has(e.name)) latest.set(e.name,e);
-  const cards=[];
-  for(const [name,ex] of latest){ const sets=(ex.sets||[]).filter(s=>!s.isWarmup&&Number(s.reps)>0&&Number(s.weight)>0); if(!sets.length) continue; const best=Math.max(...sets.map(estimate1RM)); cards.push(`<div class="item small"><div class="row"><b>${esc(name)}</b><span class="q-cat q-weekly">1RM ${best.toFixed(1)}kg</span></div></div>`); }
-  $('recommendResult').innerHTML=cards.slice(0,8).join('')||'<div class="small muted">기록이 더 필요합니다.</div>';
+/* Upgraded FORGE Coach Progressive Overload Engine */
+let coachFilterMode = 'all';
+let coachAdviceCache = new Map();
+
+function setCoachFilter(mode) {
+  coachFilterMode = mode;
+  document.querySelectorAll('#coachFilters .coach-chip').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.coachFilter === mode);
+  });
+  if (coachAdviceCache.size) renderCoachAdviceList();
+}
+
+function getIncrementStep(ex) {
+  const type = ex.type || EX.find(x => x.name === ex.name)?.type || '';
+  if (isAssistedEx(ex)) return -2.5;
+  if (isBodyweightEx(ex)) return 0;
+  if (type === '덤벨') return 2.0;
+  if (type === '머신' || type === '케이블') return 5.0;
+  return 2.5; // 바벨, 스미스 등
+}
+
+function parseRirNum(val) {
+  if (val === '' || val === undefined || val === null) return null;
+  if (String(val).includes('+')) return 4;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : null;
+}
+
+function summarizeSessionWork(ex) {
+  const sets = (ex.sets || []).filter(s => !s.isWarmup && !s.isDrop && Number(s.reps) > 0);
+  if (!sets.length) return null;
+  const topEffW = Math.max(...sets.map(s => getEffectiveWeight(s, ex)));
+  const topRawW = Math.max(...sets.map(s => Number(s.weight) || 0));
+  const avgReps = sets.reduce((a, s) => a + Number(s.reps), 0) / sets.length;
+  const best1rm = Math.max(...sets.map(s => estimate1RM(s, ex)));
+  const rirs = sets.map(s => parseRirNum(s.rir)).filter(v => v !== null);
+  const avgRir = rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : null;
+  return { topEffW, topRawW, avgReps, best1rm, avgRir, setCount: sets.length };
+}
+
+function computeOverloadAdvice(name, historyList) {
+  const latestEx = historyList[0];
+  const prevEx = historyList[1] || null;
+  const cur = summarizeSessionWork(latestEx);
+  if (!cur) return null;
+
+  const prev = prevEx ? summarizeSessionWork(prevEx) : null;
+  const muscle = latestEx.muscle || EX.find(x => x.name === name)?.muscle || '기타';
+  const fatigue = recoveryLoadForMuscle(muscle);
+  const step = getIncrementStep(latestEx);
+  const isBW = isBodyweightEx(latestEx);
+  const isAssist = isAssistedEx(latestEx);
+  const deltaPct = prev && prev.best1rm > 0 ? ((cur.best1rm - prev.best1rm) / prev.best1rm) * 100 : 0;
+
+  let signal = 'reps', badge = '횟수↑', badgeCls = 'sig-reps';
+  let recRawW = cur.topRawW, recReps = Math.min(15, Math.round(cur.avgReps) + 1);
+  let reason = `동일 중량 반복↑ (최근 72h 피로도 ${fatigue})`;
+
+  const lowRir = cur.avgRir !== null && cur.avgRir <= 0.5;
+  const highRir = cur.avgRir !== null && cur.avgRir >= 2.0;
+
+  if ((lowRir && fatigue >= 5) || (prev && deltaPct <= -6 && fatigue >= 3)) {
+    signal = 'deload'; badge = '디로드'; badgeCls = 'sig-deload';
+    recRawW = isBW ? cur.topRawW : (isAssist ? Math.round((cur.topRawW + 5) * 2) / 2 : Math.max(0, Math.round((cur.topRawW * 0.9) * 2) / 2));
+    recReps = Math.max(6, Math.round(cur.avgReps));
+    reason = `피로도(${fatigue})·한계 RIR 감지 → 1세션 회복/디로드 권장`;
+  } else if (prev && Math.abs(deltaPct) < 1.5 && (cur.avgRir === null || cur.avgRir <= 1)) {
+    signal = 'hold'; badge = '정체·유지'; badgeCls = 'sig-hold';
+    recRawW = cur.topRawW;
+    recReps = Math.round(cur.avgReps);
+    reason = `1RM 정체 구간 (피로도 ${fatigue}) → 휴식 +15~30초·자극 점검`;
+  } else if (!isBW && (highRir || (cur.avgRir === null && cur.avgReps >= 8 && deltaPct >= -2))) {
+    signal = 'up'; badge = '증량 추천'; badgeCls = 'sig-up';
+    recRawW = Math.max(0, Math.round((cur.topRawW + step) * 2) / 2);
+    recReps = Math.max(6, Math.min(10, Math.round(cur.avgReps) - 1));
+    reason = cur.avgRir !== null
+      ? `평균 RIR ${cur.avgRir.toFixed(1)} 여유 · 피로 ${fatigue} → ${step < 0 ? `${Math.abs(step)}kg 보조 감축` : `+${step}kg`}`
+      : `반복 여유 확인 · 피로 ${fatigue} → ${step < 0 ? `${Math.abs(step)}kg 보조 감축` : `+${step}kg`}`;
+  } else if (isBW && (highRir || cur.avgReps >= 10)) {
+    signal = 'up'; badge = '가중/심화'; badgeCls = 'sig-up';
+    recReps = Math.round(cur.avgReps) + 2;
+    reason = `맨몸 여유 충분 (피로도 ${fatigue}) → 횟수 추가 또는 중량 베스트 권장`;
+  }
+
+  return {
+    name, muscle, type: latestEx.type || '', signal, badge, badgeCls,
+    cur, prev, deltaPct, fatigue, recRawW, recReps, reason, isBW, isAssist
+  };
+}
+
+function renderCoachAdviceList() {
+  const items = Array.from(coachAdviceCache.values()).filter(item => {
+    if (coachFilterMode === 'all') return true;
+    if (coachFilterMode === 'reps') return item.signal === 'reps' || item.signal === 'hold';
+    return item.signal === coachFilterMode;
+  });
+
+  if ($('coachMetaSummary')) {
+    const upCnt = Array.from(coachAdviceCache.values()).filter(x => x.signal === 'up').length;
+    const dlCnt = Array.from(coachAdviceCache.values()).filter(x => x.signal === 'deload').length;
+    $('coachMetaSummary').textContent = `증량 ${upCnt} · 디로드 ${dlCnt}`;
+  }
+
+  $('recommendResult').innerHTML = items.length ? items.slice(0, 12).map(it => {
+    const deltaTxt = it.prev ? `${it.deltaPct >= 0 ? '+' : ''}${it.deltaPct.toFixed(1)}%` : '첫 기록';
+    const rirTxt = it.cur.avgRir !== null ? `RIR ${it.cur.avgRir.toFixed(1)}` : 'RIR 미기입';
+    const targetTxt = it.isBW
+      ? `목표: 체중자동 × ${it.recReps}회`
+      : `목표: ${it.recRawW}kg × ${it.recReps}회`;
+    const plateBtn = (!it.isBW && !it.isAssist && (it.type === '바벨' || it.type === '스미스'))
+      ? `<button class="btn ghost xs" onclick="openPlateCalc(${it.recRawW})">⚖ 원판</button>` : '';
+    return `
+      <div class="coach-card">
+        <div class="row">
+          <div style="min-width:0;">
+            <b>${esc(it.name)}</b>
+            <div class="tiny">${esc(it.muscle)} · 직전 ${it.cur.topRawW}kg×${it.cur.avgReps.toFixed(1)} · ${rirTxt} · 1RM ${it.cur.best1rm.toFixed(1)}kg (${deltaTxt})</div>
+          </div>
+          <span class="coach-sig ${it.badgeCls}">${it.badge}</span>
+        </div>
+        <div class="coach-target">${targetTxt}</div>
+        <div class="row" style="margin-top:6px;">
+          <span class="tiny">${esc(it.reason)}</span>
+          <div class="flex" style="gap:4px;">
+            ${plateBtn}
+            <button class="btn xs" onclick="applyCoachTargetToLive('${esc(it.name).replace(/'/g, "\\'")}')">적용</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('') : '<div class="small muted" style="padding:8px 0;">해당 필터에 맞는 종목이 없습니다.</div>';
+}
+
+function applyCoachTargetToLive(name) {
+  const adv = coachAdviceCache.get(name);
+  if (!adv) return;
+  if (!activeSession) startLiveWorkout(null);
+  let idx = activeSession.exercises.findIndex(e => e.name === name || getBaseExName(e.name) === getBaseExName(name));
+  if (idx === -1) {
+    const meta = EX.find(e => e.name === name) || { name, muscle: adv.muscle, type: adv.type || '머신' };
+    activeSession.exercises.push({
+      name: meta.name, muscle: meta.muscle, type: meta.type, unit: 'kg', rest: 90, superset: null,
+      sets: Array.from({ length: 3 }, () => ({ weight: adv.isBW ? '' : adv.recRawW, reps: adv.recReps, rir: '', done: false, isDrop: false, isWarmup: false }))
+    });
+  } else {
+    activeSession.exercises[idx].sets.forEach(s => {
+      if (s.isWarmup || s.done) return;
+      if (!adv.isBW) s.weight = adv.recRawW;
+      s.reps = adv.recReps;
+    });
+  }
+  renderLiveSession();
+  saveActive();
+  toast(`${name} 목표(${adv.isBW ? '체중자동' : adv.recRawW + 'kg'} × ${adv.recReps}회)를 적용했습니다.`);
+}
+
+function recommend() {
+  const ordered = [...db.logs].sort((a, b) => (b.endedAt || b.startedAt || 0) - (a.endedAt || a.startedAt || 0) || String(b.date).localeCompare(String(a.date)));
+  const grouped = new Map();
+  for (const l of ordered) {
+    for (const e of (l.exercises || [])) {
+      const key = e.name;
+      if (!grouped.has(key)) grouped.set(key, []);
+      if (grouped.get(key).length < 3) grouped.get(key).push(e);
+    }
+  }
+  coachAdviceCache.clear();
+  for (const [name, list] of grouped) {
+    const adv = computeOverloadAdvice(name, list);
+    if (adv) coachAdviceCache.set(name, adv);
+  }
+  if (!coachAdviceCache.size) {
+    $('recommendResult').innerHTML = '<div class="small muted">기록이 더 필요합니다.</div>';
+    return;
+  }
+  renderCoachAdviceList();
 }
 
 function openPrChartModal(exName){
@@ -2049,7 +2229,7 @@ function openResetAllModal(){ openModal('resetAllModal'); }
 function confirmResetAllData(){ db=defaultDB(); db.routines=createSampleRoutines(); activeSession=null; clearInterval(liveTimerInt); stopRestTimer(); try{localStorage.removeItem(SESSION_KEY);}catch(e){} closeModal('resetAllModal'); persist(); toast('초기화 완료'); }
 
 $('liveNote').addEventListener('input', saveActive);
-function renderAll(){ renderHome(); renderLogs(); renderRoutines(); loadProfile(); renderAnalysis(); }
+function renderAll(){ renderHome(); renderLogs(); renderRoutines(); loadProfile(); renderAnalysis(); recommend(); }
 if(activeSession){ $('liveNote').value=activeSession.note||''; $('liveRoutineTitle').textContent=activeSession.name; liveTimerInt=setInterval(updateClock,1000); if(restState){ restTimerInt=setInterval(drawRest,250); drawRest(); } }
 renderAll(); updateClock();
 
