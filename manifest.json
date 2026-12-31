@@ -1,27 +1,20 @@
 {
-  "id": "./",
-  "name": "FORGE v8.8 — Performance Rank & Upgraded Coach Edition",
+  "name": "FORGE — Performance Rank & Coach",
   "short_name": "FORGE",
-  "description": "FORGE workout tracking, routines, performance rank and upgraded coach.",
-  "lang": "ko-KR",
-  "start_url": "./",
+  "description": "근력 랭크, 점진적 과부하 코치, 운동 기록을 지원하는 오프라인 PWA 트레이닝 앱",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "portrait-primary",
   "background_color": "#0B0F14",
   "theme_color": "#0B0F14",
+  "lang": "ko",
   "icons": [
     {
-      "src": "./icons/forge-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icons/forge-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
